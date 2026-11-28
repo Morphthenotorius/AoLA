@@ -2,6 +2,7 @@ package AoLA.game.screens;
 
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
+import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.EnemyFactory;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Enemies.Mummy;
@@ -32,6 +33,7 @@ public class GameScreen implements Screen {
     private List<Enemy> enemies;
     private final Main game;
     private Player player;
+    private final CameraShake cameraShake = new CameraShake();
     private MazeMap maze;
     private GameRules gameRules;
     private CollisionManager collisionManager;
@@ -77,7 +79,7 @@ public class GameScreen implements Screen {
         enemies = new ArrayList<>();
         EnemyFactory<Skeleton> skeletonFactory = Skeleton::new;
         EnemyFactory<Mummy> mummyFactory = Mummy :: new;
-        enemies.add(skeletonFactory.create(300,300,500,300,player));
+        enemies.add(skeletonFactory.create(player.getPosition().x + 60, player.getPosition().y ,-55,200,player));
         enemies.add(mummyFactory.create(200,200,400,210,player));
     }
     @Override
@@ -129,6 +131,7 @@ public class GameScreen implements Screen {
             player.getPosition().y + 32f,
             0f
         );
+        cameraShake.update(camera,delta);
         camera.update();
         ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1);
         maze.render(camera);

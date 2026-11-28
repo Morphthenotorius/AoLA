@@ -2,6 +2,7 @@ package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
 import AoLA.game.Enums.EnemyState;
+import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Concrete.Player;
 import com.badlogic.gdx.math.Vector2;
 
@@ -128,6 +129,9 @@ public abstract class Enemy extends Living {
 
         if(attackTimer <= 0f){
             target.takeDamage(attackDamage);
+            attackTimer = attackCooldown;
+            target.applyKnockback(this.position,420f);
+            CameraShake.shake(6f,0.15f);
             attackTimer = attackCooldown;
         }
     }

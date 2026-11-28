@@ -5,15 +5,16 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 
 public class CameraShake {
-    private float shakeTimer = 0f;
-    private float shakeIntensity = 0f;
+    private static float shakeTimer = 0f;
+    private static float shakeIntensity = 0f;
     private final Vector3 originalPosition = new Vector3();
     private boolean isShaking = false;
 
-    public void shake (float intensity, float duration){
-        this.shakeIntensity = intensity;
-        this.shakeTimer = duration;
+    public static void shake (float intensity, float duration){
+        shakeIntensity = intensity;
+        shakeTimer = duration;
     }
+
 
     public void update(OrthographicCamera camera, float delta){
         if(shakeTimer > 0f){

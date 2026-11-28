@@ -28,7 +28,17 @@ public class Player extends Living {
             0.12f
         );
     }
-
+    @Override
+    public void updateKnockback(float delta){
+        if(knockbackVelocity.len2() > 1f){
+            collisionManager.move(this,knockbackVelocity.x * delta, knockbackVelocity.y * delta);
+            updateBounds();
+            knockbackVelocity.lerp(Vector2.Zero, 12f * delta);
+        }
+        else{
+            knockbackVelocity.setZero();
+        }
+    }
     @Override
     public void update(float delta) {
         updateCombatEffects(delta);
