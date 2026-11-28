@@ -13,6 +13,9 @@ import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -26,6 +29,7 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 public class GameScreen implements Screen {
     private List<Enemy> enemies;
@@ -89,9 +93,23 @@ public class GameScreen implements Screen {
 
         enemies = new ArrayList<>();
         EnemyFactory<Skeleton> skeletonFactory = Skeleton::new;
-        EnemyFactory<Mummy> mummyFactory = Mummy :: new;
-        enemies.add(skeletonFactory.create(300,300,500,300,player));
-        enemies.add(mummyFactory.create(200,200,400,210,player));
+        EnemyFactory<Mummy> mummyFactory = Mummy::new;
+        Random random = new Random();
+        MapLayer enemyLayer = maze.getMap().getLayers().get(MazeMap.ENEMIES_OBJECT_LAYER);
+        for (MapObject object : enemyLayer.getObjects()) {
+            if (!(object instanceof TiledMapTileMapObject)) {
+                continue;
+            }
+
+            TiledMapTileMapObject spawnEnemy = (TiledMapTileMapObject) object;
+            float x = spawnEnemy.getX();
+            float y = spawnEnemy.getY();
+            if (random.nextBoolean()) {
+                enemies.add(skeletonFactory.create(x, y, x, y, player, collisionManager));
+            } else {
+                enemies.add(mummyFactory.create(x, y, x, y, player, collisionManager));
+            }
+        }
     }
     @Override
     public void show() {

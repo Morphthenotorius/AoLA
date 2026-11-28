@@ -23,6 +23,7 @@ public class MazeMap implements Disposable {
     public static final String KEYS_OBJECT_LAYER = "triggersObjects";
     public static final String DOORS_OBJECT_LAYER = "doorsObjects";
     public static final String PLAYER_SPAWN_NAME = "PlayerSpawn";
+    public static final String ENEMIES_OBJECT_LAYER = "enemiesObjects";
 
     private final TiledMap map;
     private final TiledMapTileLayer wallsLayer;
@@ -78,14 +79,6 @@ public class MazeMap implements Disposable {
                 }
             }
         }
-        // fallback: center of the first non-wall tile found
-        for (int col = 0; col < widthTiles; col++) {
-            for (int row = 0; row < heightTiles; row++) {
-                if (!walls[col][row]) {
-                    return new Vector2(col * tileWidth, row * tileHeight);
-                }
-            }
-        }
         return new Vector2(tileWidth, tileHeight);
     }
 
@@ -138,7 +131,7 @@ public class MazeMap implements Disposable {
     /** Draws the tile-backed objects stored in the map's object layers. */
     public void renderObjects(Batch batch) {
         for (MapLayer layer : map.getLayers()) {
-            if (!layer.isVisible()) {
+            if (!layer.isVisible() || ENEMIES_OBJECT_LAYER.equals(layer.getName())) {
                 continue;
             }
 
