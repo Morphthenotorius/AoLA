@@ -8,7 +8,7 @@ import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 
 public class KeyIndicator {
-    public static final float SCALE = 2f;
+    public static final float SCALE = 2.3f;
     public static final float FRAME_H = 35f;
     private static final float DRAW_W = 150f * SCALE;
     private static final float REF_SRC_W = 2240f;

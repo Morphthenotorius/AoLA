@@ -1,12 +1,12 @@
 package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
-import AoLA.game.Enums.EnemyState;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 
@@ -18,103 +18,263 @@ public abstract class Living {
     protected int maxHealth;
     protected float width;
     protected float height;
+
     protected float hurtTimer = 0f;
     protected Rectangle bounds;
-    protected static final int frameCount = 4;
+
     protected Direction currentDirection = Direction.DOWN;
     protected boolean isMoving = false;
     protected float stateTime = 0f;
-    protected Array<Texture> loadedTextures = new Array<>();
-    protected Vector2 knockbackVelocity = new Vector2();
+
+    protected final Array<Texture> loadedTextures = new Array<>();
+    protected final Vector2 knockbackVelocity = new Vector2();
+
     protected Animation<TextureRegion> walkDown;
     protected Animation<TextureRegion> walkUp;
     protected Animation<TextureRegion> walkLeft;
     protected Animation<TextureRegion> walkRight;
 
-    protected Living(Vector2 position, float speed,int maxHealth, float width, float height) {
-        this.position = position;
+    protected Animation<TextureRegion> idleDown;
+    protected Animation<TextureRegion> idleUp;
+    protected Animation<TextureRegion> idleLeft;
+    protected Animation<TextureRegion> idleRight;
+
+    protected Living(
+        Vector2 position,
+        float speed,
+        int maxHealth,
+        float width,
+        float height
+    ) {
+        this.position = new Vector2(position);
         this.speed = speed;
         this.health = maxHealth;
         this.maxHealth = maxHealth;
         this.width = width;
         this.height = height;
-        this.bounds = new Rectangle(position.x,position.y,width,height);
 
+        this.bounds = new Rectangle(
+            position.x,
+            position.y,
+            width,
+            height
+        );
     }
 
-    protected void initAnimations(String downPath, String upPath, String leftPath, String rightPath, int frameCount, float frameDuration) {
-        this.walkDown = loadAnimation(downPath, frameCount, frameDuration);
-        this.walkUp = loadAnimation(upPath, frameCount, frameDuration);
-        this.walkLeft = loadAnimation(leftPath, frameCount, frameDuration);
-        this.walkRight = loadAnimation(rightPath, frameCount, frameDuration);
-    }
-
-
-    protected Animation<TextureRegion> loadAnimation(String folderPath, int frameCount, float frameDuration) {
+    protected Animation<TextureRegion> loadDirectionalAnimation(
+        String folderPath,
+        String prefix,
+        int frameCount,
+        float frameDuration
+    ) {
         Array<TextureRegion> frames = new Array<>();
-        String cleanPath = folderPath.endsWith("/") ? folderPath.substring(0, folderPath.length() - 1) : folderPath;
-        String prefix = cleanPath.substring(cleanPath.lastIndexOf('/') + 1).replace('.','_');
+
         for (int i = 0; i < frameCount; i++) {
-            Texture tex = new Texture(cleanPath + "/" + prefix + "_" + i + ".png");
-            loadedTextures.add(tex);
-            frames.add(new TextureRegion(tex));
+            Texture texture = new Texture(
+                folderPath + "/" + prefix + "_" + i + ".png"
+            );
+
+            texture.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest
+            );
+
+            loadedTextures.add(texture);
+            frames.add(new TextureRegion(texture));
         }
-        return new Animation<>(frameDuration, frames, Animation.PlayMode.LOOP);
+
+        return new Animation<>(
+            frameDuration,
+            frames,
+            Animation.PlayMode.LOOP
+        );
     }
+
+    protected void initDirectionalAnimations(
+        String basePath,
+        int frameCount,
+        float frameDuration
+    ) {
+        idleDown = loadDirectionalAnimation(
+            basePath + "/idle", "idle_down",
+            frameCount, frameDuration
+        );
+
+        idleUp = loadDirectionalAnimation(
+            basePath + "/idle", "idle_up",
+            frameCount, frameDuration
+        );
+
+        idleLeft = loadDirectionalAnimation(
+            basePath + "/idle", "idle_left",
+            frameCount, frameDuration
+        );
+
+        idleRight = loadDirectionalAnimation(
+            basePath + "/idle", "idle_right",
+            frameCount, frameDuration
+        );
+
+        walkDown = loadDirectionalAnimation(
+            basePath + "/walk", "walk_down",
+            frameCount, frameDuration
+        );
+
+        walkUp = loadDirectionalAnimation(
+            basePath + "/walk", "walk_up",
+            frameCount, frameDuration
+        );
+
+        walkLeft = loadDirectionalAnimation(
+            basePath + "/walk", "walk_left",
+            frameCount, frameDuration
+        );
+
+        walkRight = loadDirectionalAnimation(
+            basePath + "/walk", "walk_right",
+            frameCount, frameDuration
+        );
+    }
+
+    protected void initAnimations(
+        String downPath,
+        String upPath,
+        String leftPath,
+        String rightPath,
+        int frameCount,
+        float frameDuration
+    ) {
+        walkDown = loadAnimation(downPath, frameCount, frameDuration);
+        walkUp = loadAnimation(upPath, frameCount, frameDuration);
+        walkLeft = loadAnimation(leftPath, frameCount, frameDuration);
+        walkRight = loadAnimation(rightPath, frameCount, frameDuration);
+    }
+
+    protected Animation<TextureRegion> loadAnimation(
+        String folderPath,
+        int frameCount,
+        float frameDuration
+    ) {
+        Array<TextureRegion> frames = new Array<>();
+
+        String cleanPath = folderPath.endsWith("/")
+            ? folderPath.substring(0, folderPath.length() - 1)
+            : folderPath;
+
+        String prefix = cleanPath.substring(
+            cleanPath.lastIndexOf('/') + 1
+        ).replace('.', '_');
+
+        for (int i = 0; i < frameCount; i++) {
+            Texture texture = new Texture(
+                cleanPath + "/" + prefix + "_" + i + ".png"
+            );
+
+            texture.setFilter(
+                Texture.TextureFilter.Nearest,
+                Texture.TextureFilter.Nearest
+            );
+
+            loadedTextures.add(texture);
+            frames.add(new TextureRegion(texture));
+        }
+
+        return new Animation<>(
+            frameDuration,
+            frames,
+            Animation.PlayMode.LOOP
+        );
+    }
+
     public abstract void update(float delta);
-    public void render (SpriteBatch batch){
-        if(hurtTimer > 0f){
+
+    public void render(SpriteBatch batch) {
+        if (hurtTimer > 0f) {
             batch.setColor(1f, 0.25f, 0.25f, 1f);
         }
 
-        batch.draw(getCurrentFrame(),position.x,position.y, width, height);
+        batch.draw(
+            getCurrentFrame(),
+            position.x,
+            position.y,
+            width,
+            height
+        );
 
-        if(hurtTimer > 0f){
-            batch.setColor(1f,1f,1f,1f);
+        if (hurtTimer > 0f) {
+            batch.setColor(Color.WHITE);
         }
     }
 
-    protected TextureRegion getCurrentFrame(){
-        switch(currentDirection){
+    protected TextureRegion getCurrentFrame() {
+        Animation<TextureRegion> animation;
+
+        switch (currentDirection) {
             case UP:
-                return walkUp.getKeyFrame(stateTime,true);
+                animation = isMoving
+                    ? walkUp
+                    : (idleUp != null ? idleUp : walkUp);
+                break;
+
             case LEFT:
-                return walkLeft.getKeyFrame(stateTime,true);
+                animation = isMoving
+                    ? walkLeft
+                    : (idleLeft != null ? idleLeft : walkLeft);
+                break;
+
             case RIGHT:
-                return walkRight.getKeyFrame(stateTime,true);
+                animation = isMoving
+                    ? walkRight
+                    : (idleRight != null ? idleRight : walkRight);
+                break;
+
             case DOWN:
             default:
-                return walkDown.getKeyFrame(stateTime,true);
+                animation = isMoving
+                    ? walkDown
+                    : (idleDown != null ? idleDown : walkDown);
+                break;
+        }
+
+        if (animation == null) {
+            throw new IllegalStateException(
+                "Animation is not loaded for direction: "
+                    + currentDirection
+            );
+        }
+
+        return animation.getKeyFrame(stateTime, true);
+    }
+
+    public void takeDamage(int damage) {
+        health = Math.max(0, health - damage);
+        hurtTimer = 0.12f;
+    }
+
+    public boolean isAlive() {
+        return health > 0;
+    }
+
+    public void dispose() {
+        for (Texture texture : loadedTextures) {
+            texture.dispose();
+        }
+
+        loadedTextures.clear();
+    }
+
+    protected void updateBounds() {
+        if (bounds != null) {
+            bounds.setPosition(position.x, position.y);
         }
     }
-    public void takeDamage(int damage){
-        this.health = Math.max(0,this.health - damage);
-        this.hurtTimer = 0.12f;
-    }
 
-    public boolean isAlive(){
-        return health>0;
-    }
-
-    public void dispose(){
-        for(Texture tex : loadedTextures){
-            tex.dispose();
-        }
-    }
-
-    protected void updateBounds(){
-        if(bounds != null){
-            bounds.setPosition(position.x,position.y);
-        }
-    }
-
-    //Getter and Setters!
     public Vector2 getPosition() {
         return position;
     }
 
     public void setPosition(Vector2 position) {
-        this.position = position;
+        this.position.set(position);
         updateBounds();
     }
 
@@ -139,7 +299,7 @@ public abstract class Living {
     }
 
     public void setHealth(int health) {
-        this.health = health;
+        this.health = Math.max(0, Math.min(health, maxHealth));
     }
 
     public int getMaxHealth() {
@@ -148,43 +308,61 @@ public abstract class Living {
 
     public void setMaxHealth(int maxHealth) {
         this.maxHealth = maxHealth;
+        this.health = Math.min(this.health, maxHealth);
     }
 
-    public Rectangle getBounds(){
+    public Rectangle getBounds() {
         return bounds;
     }
 
-    //Acts
-    public void applyKnockback(Vector2 attackerPosition,float force){
-        Vector2 direction = new Vector2(this.position).sub(attackerPosition).nor();
-        this.knockbackVelocity.set(direction.scl(force));
+    public void applyKnockback(
+        Vector2 attackerPosition,
+        float force
+    ) {
+        Vector2 direction = new Vector2(position)
+            .sub(attackerPosition);
+
+        if (direction.isZero(0.001f)) {
+            direction.set(1f, 0f);
+        }
+
+        direction.nor();
+        knockbackVelocity.set(direction.scl(force));
     }
 
-    protected void updateCombatEffects(float delta){
-        if(hurtTimer > 0f){
-            hurtTimer = Math.max(0, hurtTimer - delta);
+    protected void updateCombatEffects(float delta) {
+        if (hurtTimer > 0f) {
+            hurtTimer = Math.max(0f, hurtTimer - delta);
         }
+
         updateKnockback(delta);
     }
 
-    protected void updateKnockback(float delta){
-        if(knockbackVelocity.len2() > 1f){
+    protected void updateKnockback(float delta) {
+        if (knockbackVelocity.len2() > 1f) {
             position.x += knockbackVelocity.x * delta;
             position.y += knockbackVelocity.y * delta;
+
             updateBounds();
 
-            knockbackVelocity.lerp(Vector2.Zero, 12f*delta);
-        }
-        else{
+            knockbackVelocity.lerp(
+                Vector2.Zero,
+                12f * delta
+            );
+        } else {
             knockbackVelocity.setZero();
         }
     }
 
     protected void updateFacingDirection(Vector2 direction) {
         if (Math.abs(direction.x) > Math.abs(direction.y)) {
-            currentDirection = (direction.x > 0) ? Direction.RIGHT : Direction.LEFT;
+            currentDirection = direction.x > 0
+                ? Direction.RIGHT
+                : Direction.LEFT;
         } else {
-            currentDirection = (direction.y > 0) ? Direction.UP : Direction.DOWN;
+            currentDirection = direction.y > 0
+                ? Direction.UP
+                : Direction.DOWN;
         }
     }
 
@@ -193,14 +371,27 @@ public abstract class Living {
         stateTime = 0f;
     }
 
-    protected void moveTowards(Vector2 destination, float moveSpeed, float delta) {
-        Vector2 direction = new Vector2(destination).sub(position).nor();
+    // Basic movement. Enemy overrides this to use CollisionManager.
+    protected void moveTowards(
+        Vector2 destination,
+        float moveSpeed,
+        float delta
+    ) {
+        Vector2 direction = new Vector2(destination).sub(position);
+
+        if (direction.len2() < 0.001f) {
+            stopAnimation();
+            return;
+        }
+
+        direction.nor();
 
         position.x += direction.x * moveSpeed * delta;
         position.y += direction.y * moveSpeed * delta;
-        updateBounds();
 
+        updateBounds();
         updateFacingDirection(direction);
+
         isMoving = true;
         stateTime += delta;
     }

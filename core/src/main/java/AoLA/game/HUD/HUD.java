@@ -36,7 +36,10 @@ public class HUD {
         healthBar.render(batch, bar);
         keyIndicator.render(batch, fx, fy, health);
         String text = Math.round(health) + "%";
-        font.getData().setScale(oldScaleX * s, oldScaleY * s);
+        font.getData().setScale(
+            oldScaleX * 1.0f,
+            oldScaleY * 1.0f
+        );
         glyph.setText(font, text);
         font.setColor(Color.WHITE);
         font.draw(batch, text,

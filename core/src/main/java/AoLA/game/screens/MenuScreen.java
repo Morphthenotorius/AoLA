@@ -49,8 +49,8 @@ public class MenuScreen implements Screen {
             return;
         }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
-        float panelWidth = Math.min(380f, width * 0.85f);
-        float panelHeight = Math.min(430f, height * 0.85f);
+        float panelWidth = Math.min(342f, width * 0.76f);
+        float panelHeight = Math.min(387f, height * 0.76f);
         float panelX = (width - panelWidth) / 2f;
         float panelY = (height - panelHeight) / 2f;
         game.batch.begin();
@@ -63,7 +63,8 @@ public class MenuScreen implements Screen {
         }
         game.shapeRenderer.end();
         game.batch.begin();
-        MenuButton.drawCentered(game.batch,game.menuFont,"AoLA",2f*scale,width/2f,top+60f*scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, "AoLA",
+            1.5f * scale, width / 2f, top + 35f * scale);
         for (MenuButton button:buttons){
             button.drawText(game.batch,game.menuFont,scale);
         }

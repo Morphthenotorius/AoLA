@@ -1,0 +1,514 @@
+{
+  "character": "iron_knight",
+  "directions": [
+    "down",
+    "left",
+    "right",
+    "up"
+  ],
+  "animation_names": [
+    "idle",
+    "walk",
+    "attack",
+    "hurt",
+    "death"
+  ],
+  "animations": {
+    "idle": {
+      "present": true,
+      "directions": {
+        "down": {
+          "frame_count": 6,
+          "frames": [
+            "idle/idle_down_0.png",
+            "idle/idle_down_1.png",
+            "idle/idle_down_2.png",
+            "idle/idle_down_3.png",
+            "idle/idle_down_4.png",
+            "idle/idle_down_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 256,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 4
+        },
+        "left": {
+          "frame_count": 6,
+          "frames": [
+            "idle/idle_left_0.png",
+            "idle/idle_left_1.png",
+            "idle/idle_left_2.png",
+            "idle/idle_left_3.png",
+            "idle/idle_left_4.png",
+            "idle/idle_left_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 320,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 5
+        },
+        "right": {
+          "frame_count": 6,
+          "frames": [
+            "idle/idle_right_0.png",
+            "idle/idle_right_1.png",
+            "idle/idle_right_2.png",
+            "idle/idle_right_3.png",
+            "idle/idle_right_4.png",
+            "idle/idle_right_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 384,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 6
+        },
+        "up": {
+          "frame_count": 6,
+          "frames": [
+            "idle/idle_up_0.png",
+            "idle/idle_up_1.png",
+            "idle/idle_up_2.png",
+            "idle/idle_up_3.png",
+            "idle/idle_up_4.png",
+            "idle/idle_up_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 448,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 7
+        }
+      },
+      "frame_count_per_direction": [
+        6
+      ],
+      "directions_present": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "directions_missing": []
+    },
+    "walk": {
+      "present": true,
+      "directions": {
+        "down": {
+          "frame_count": 6,
+          "frames": [
+            "walk/walk_down_0.png",
+            "walk/walk_down_1.png",
+            "walk/walk_down_2.png",
+            "walk/walk_down_3.png",
+            "walk/walk_down_4.png",
+            "walk/walk_down_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 0,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 0
+        },
+        "left": {
+          "frame_count": 6,
+          "frames": [
+            "walk/walk_left_0.png",
+            "walk/walk_left_1.png",
+            "walk/walk_left_2.png",
+            "walk/walk_left_3.png",
+            "walk/walk_left_4.png",
+            "walk/walk_left_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 64,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 1
+        },
+        "right": {
+          "frame_count": 6,
+          "frames": [
+            "walk/walk_right_0.png",
+            "walk/walk_right_1.png",
+            "walk/walk_right_2.png",
+            "walk/walk_right_3.png",
+            "walk/walk_right_4.png",
+            "walk/walk_right_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 128,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 2
+        },
+        "up": {
+          "frame_count": 6,
+          "frames": [
+            "walk/walk_up_0.png",
+            "walk/walk_up_1.png",
+            "walk/walk_up_2.png",
+            "walk/walk_up_3.png",
+            "walk/walk_up_4.png",
+            "walk/walk_up_5.png"
+          ],
+          "frame_durations_ms": null,
+          "total_duration_ms": null,
+          "source_rects": [
+            {
+              "x": 0,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 32,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 64,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 96,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 128,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            },
+            {
+              "x": 160,
+              "y": 192,
+              "w": 32,
+              "h": 64
+            }
+          ],
+          "loop": true,
+          "source_row": 3
+        }
+      },
+      "frame_count_per_direction": [
+        6
+      ],
+      "directions_present": [
+        "down",
+        "left",
+        "right",
+        "up"
+      ],
+      "directions_missing": []
+    },
+    "attack": {
+      "present": false,
+      "directions": {}
+    },
+    "hurt": {
+      "present": false,
+      "directions": {}
+    },
+    "death": {
+      "present": false,
+      "directions": {}
+    }
+  },
+  "missing": {
+    "animations": [
+      "attack",
+      "hurt",
+      "death"
+    ],
+    "directions": {}
+  },
+  "status": "partial (idle + walk only)",
+  "source": {
+    "sprite_sheet": "iron-knight-32x64.png",
+    "atlas_json": null,
+    "preview_only_file": "iron-knight.png"
+  },
+  "sheet": {
+    "width": 192,
+    "height": 512,
+    "layout": "grid, 6 columns x 8 rows, row-major, no padding, no trim (no atlas JSON; 32x64 taken from filename and verified against pixel content)",
+    "total_frames": 48
+  },
+  "frame_width": 32,
+  "frame_height": 64,
+  "feet_pivot": null,
+  "durations_note": "No timing data was provided for this character, so frame_durations_ms is null. Nothing was invented.",
+  "preview_file_note": "iron-knight.png (512x384) is a 4x render of frame 0 of each direction for the two blocks; it adds no new frames and was not extracted.",
+  "confidence": "directions: high (down/up visually front/back; left/right verified by facing). frame size: high. idle-vs-walk block assignment: inferred (medium-high), see uncertain.",
+  "uncertain": [
+    "Which 4-row block is idle and which is walk is INFERRED, not stated by any file. Rows 0-3 are labelled WALK and rows 4-7 IDLE because rows 0-3 change every frame with alternating leg/cape motion and rows 4-7 hold near-identical frame pairs with planted legs, matching the idle/walk signatures of the goblin/skeleton/zombie sheets. If wrong, swap the idle/ and walk/ folders.",
+    "Loop flags assumed true for idle and walk (no source data)."
+  ]
+}
