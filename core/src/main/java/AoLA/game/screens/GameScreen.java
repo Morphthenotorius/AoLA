@@ -12,7 +12,6 @@ import AoLA.game.rules.GameRules;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.GL20;
-import AoLA.game.screens.DoorArrow;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.graphics.Texture;
@@ -30,15 +29,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GameScreen implements Screen {
-    private List<Enemy> enemies;
+    private static final float VIEWPORT_WIDTH = 1280f;
+    private static final float VIEWPORT_HEIGHT = 720f;
+    private static final float PLAYER_HALF_SIZE = 32f;
+
     private final Main game;
-    private Player player;
+    private final OrthographicCamera camera;
+    private final Viewport viewport;
+    private final MazeMap maze;
+    private final GameRules gameRules;
+    private final CollisionManager collisionManager;
     private final CameraShake cameraShake = new CameraShake();
-    private MazeMap maze;
-    private GameRules gameRules;
-    private CollisionManager collisionManager;
-    private OrthographicCamera camera;
-    private Viewport viewport;
+
+    private List<Enemy> enemies;
+    private Player player;
     private HUD hud;
     private DoorArrow doorArrow;
     private Texture pauseUiTexture;
@@ -53,21 +57,22 @@ public class GameScreen implements Screen {
     };
     public GameScreen(Main game) {
         this.game = game;
-        MenuButton.applySkin(pauseButtons, game.buttonNormal,game.buttonHover);
+        this.camera = new OrthographicCamera();
+        this.viewport = new FitViewport(VIEWPORT_WIDTH, VIEWPORT_HEIGHT, camera);
+        this.maze = new MazeMap(game.batch);
+        this.gameRules = new GameRules();
+        this.collisionManager = new CollisionManager(maze, gameRules);
+
+        MenuButton.applySkin(pauseButtons, game.buttonNormal, game.buttonHover);
         pauseUiTexture = new Texture(Gdx.files.internal("FreeHorrorUi.png"));
         pauseUiTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         pausePanel = new TextureRegion(pauseUiTexture, 128, 132, 64, 72);
+
+        startNewGame();
     }
     private void startNewGame(){
-        if (player != null){
-            player.dispose();
-        }
-        if(hud != null){
-            hud.dispose();
-        }
-        if (doorArrow != null) {
-            doorArrow.dispose();
-        }
+        disposeEntities();
+
         doorArrow = new DoorArrow();
         doorArrow.setTarget(500, 350);   // TEST: müvəqqəti qapı mövqeyi
         Vector2 spawn = maze.getPlayerSpawn();
@@ -84,75 +89,102 @@ public class GameScreen implements Screen {
     }
     @Override
     public void show() {
-        camera = new OrthographicCamera();
-        viewport = new FitViewport(1280, 720, camera);
-        maze = new MazeMap(game.batch);
-        gameRules = new GameRules();
-        collisionManager = new CollisionManager(maze, gameRules);
-        startNewGame();
     }
+
+
+    @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
+
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             paused = !paused;
         }
+
         float pauseTop = 0f;
         if (!paused) {
-            player.update(delta);
-            for(Enemy enemy : enemies){
-                enemy.update(delta);
-            }
-            if (Gdx.input.isKeyJustPressed(Input.Keys.K)) player.takeDamage(10);
-            if (!player.isAlive()) {
-                int score = hud.getScore();
-                game.submitScore(score);
-                game.setScreen(new GameOverScreen(game, score));
-                dispose();
+            if (updateWorld(delta)) {
                 return;
             }
-            if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
-                game.setScreen(new YouWin(game, hud.getScore()));
-                return;
-            }
-            hud.update(delta);
-            doorArrow.update(delta);
-            hud.getHealthBar().setHealth(player.getHealth());
-            game.submitScore(hud.getScore());
         } else {
             pauseTop = MenuButton.layoutColumn(pauseButtons, width, height);
             if (handlePauseClicks()) {
                 return;
             }
         }
-        viewport.apply();
-        camera.position.set(
-            player.getPosition().x + 32f,
-            player.getPosition().y + 32f,
-            0f
-        );
-        cameraShake.update(camera,delta);
-        camera.update();
-        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1);
-        maze.render(camera);
-        game.batch.setProjectionMatrix(camera.combined);
-        game.batch.begin();
-        maze.renderObjects(game.batch);
-        player.render(game.batch);
-        for(Enemy enemy: enemies){
-            enemy.render(game.batch);
-        }
-        doorArrow.render(game.batch, player.getPosition(), 32f);
-        game.batch.end();
 
-        game.batch.setProjectionMatrix(game.camera.combined);
-        game.batch.begin();
-        hud.render(game.batch, 0, 0, width, height);
-        game.batch.end();
+        renderWorld();
+        renderHud(width, height);
+
         if (paused) {
             drawPauseMenu(width, height, pauseTop);
         }
     }
+
+
+    private boolean updateWorld(float delta) {
+        player.update(delta);
+        for (Enemy enemy : enemies) {
+            enemy.update(delta);
+        }
+
+        if (!player.isAlive()) {
+            int score = hud.getScore();
+            game.submitScore(score);
+            game.setScreen(new GameOverScreen(game, score));
+            dispose();
+            return true;
+        }
+
+        if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
+            int score = hud.getScore();
+            game.submitScore(score);
+            game.setScreen(new YouWin(game, score));
+            dispose();
+            return true;
+        }
+
+        hud.update(delta);
+        doorArrow.update(delta);
+        hud.getHealthBar().setHealth(player.getHealth());
+
+        camera.position.set(
+            player.getPosition().x + PLAYER_HALF_SIZE,
+            player.getPosition().y + PLAYER_HALF_SIZE,
+            0f
+        );
+        cameraShake.update(camera, delta);
+        camera.update();
+
+        return false;
+    }
+
+
+    private void renderWorld() {
+        viewport.apply();
+        ScreenUtils.clear(0.15f, 0.15f, 0.2f, 1f);
+        maze.render(camera);
+
+        game.batch.setProjectionMatrix(camera.combined);
+        game.batch.begin();
+        maze.renderObjects(game.batch);
+        player.render(game.batch);
+        for (Enemy enemy : enemies) {
+            enemy.render(game.batch);
+        }
+        doorArrow.render(game.batch, player.getPosition(), PLAYER_HALF_SIZE);
+        game.batch.end();
+    }
+
+
+    private void renderHud(int width, int height) {
+        game.batch.setProjectionMatrix(game.camera.combined);
+        game.batch.begin();
+        hud.render(game.batch, 0, 0, width, height);
+        game.batch.end();
+    }
+
+
     private boolean handlePauseClicks() {
         if (resumeButton.isClicked()) {
             paused = false;
@@ -196,11 +228,24 @@ public class GameScreen implements Screen {
         }
         game.batch.end();
     }
+    private void disposeEntities(){
+        if(player != null) player.dispose();
+        if(hud != null) hud.dispose();
+        if(doorArrow != null) doorArrow.dispose();
+        if(enemies != null){
+            for(Enemy enemy : enemies){
+                enemy.dispose();
+            }
+            enemies.clear();
+        }
+    }
+
     @Override
     public void resize(int width, int height) {
         viewport.update(width, height, true);
         game.resizeCamera(width, height);
     }
+
     @Override
     public void pause() {
     }
@@ -212,15 +257,8 @@ public class GameScreen implements Screen {
     }
     @Override
     public void dispose() {
-        player.dispose();
-        hud.dispose();
-        doorArrow.dispose();
+        disposeEntities();
         pauseUiTexture.dispose();
         maze.dispose();
-        if(enemies != null){
-            for(Enemy enemy: enemies){
-                enemy.dispose();
-            }
-        }
     }
 }

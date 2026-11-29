@@ -1,18 +1,25 @@
 package AoLA.game.entities.Concrete;
 
 import AoLA.game.Enums.Direction;
+import AoLA.game.Utilities.AttackStats;
+import AoLA.game.entities.Abstract.Attacker;
 import AoLA.game.entities.Abstract.Living;
 import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
-import com.badlogic.gdx.graphics.Texture;
-import com.badlogic.gdx.graphics.g2d.Animation;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.Array;
+import org.w3c.dom.css.Rect;
 
-public class Player extends Living {
+
+import java.util.List;
+
+public class Player extends Living implements Attacker {
+
+    private final Rectangle attackHitbox = new Rectangle();
+    private final AttackStats attackStats = new AttackStats(0.35f,8f,200f);
+    private final float attackRange = 45f;
+
     private final CollisionManager collisionManager;
 
     public Player(float x, float y, CollisionManager collisionManager) {
@@ -28,6 +35,7 @@ public class Player extends Living {
             0.12f
         );
     }
+
     @Override
     public void updateKnockback(float delta){
         if(knockbackVelocity.len2() > 1f){
@@ -39,9 +47,7 @@ public class Player extends Living {
             knockbackVelocity.setZero();
         }
     }
-    @Override
-    public void update(float delta) {
-        updateCombatEffects(delta);
+    public void updateMovement(float delta){
         isMoving = false;
 
         if (Gdx.input.isKeyPressed(Input.Keys.A) || Gdx.input.isKeyPressed(Input.Keys.LEFT)) {
@@ -60,6 +66,33 @@ public class Player extends Living {
             isMoving |= collisionManager.move(this, 0f, -speed * delta);
             currentDirection = Direction.DOWN;
         }
+    }
+
+    public void updateAttackHitbox(){
+        Rectangle bounds = getBounds();
+        switch(currentDirection){
+            case RIGHT:
+                attackHitbox.set(bounds.x + bounds.width, bounds.y, attackRange, bounds.height);
+            case LEFT:
+                attackHitbox.set(bounds.x - attackRange, bounds.y, attackRange, bounds.height);
+                break;
+            case UP:
+                attackHitbox.set(bounds.x, bounds.y + bounds.height, bounds.width, attackRange);
+                break;
+            case DOWN:
+                attackHitbox.set(bounds.x, bounds.y - attackRange, bounds.width, attackRange);
+                break;
+        }
+    }
+
+    @Override
+    public void update(float delta) {
+        attackStats.update(delta);
+        updateCombatEffects(delta);
+        updateMovement(delta);
+        if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
+            takeDamage(10);
+        }
 
         if (isMoving) {
             stateTime += delta;
@@ -70,5 +103,15 @@ public class Player extends Living {
 
         updateBounds();
         collisionManager.collectKeys(this);
+    }
+
+    @Override
+    public boolean canAttack() {
+        return false;
+    }
+
+    @Override
+    public boolean attack(List<? extends Living> targets) {
+        return false;
     }
 }
