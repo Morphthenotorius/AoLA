@@ -11,7 +11,6 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.Arrays;
 import java.util.Comparator;
-/** Lists available TMX maps and starts the selected level. */
 public class LevelSelectScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
@@ -23,11 +22,6 @@ public class LevelSelectScreen extends ScreenAdapter {
     private final MenuButton[] buttons = {previous, next, play, back};
     private int selected;
     private String error;
-    /**
-     * Creates the level select screen.
-     * @param game shared game resources
-     * @param previousScreen screen restored when returning
-     */
     public LevelSelectScreen(Main game, Screen previousScreen) {
         this.game = game;
         this.previousScreen = previousScreen;
@@ -35,12 +29,10 @@ public class LevelSelectScreen extends ScreenAdapter {
         Arrays.sort(maps, Comparator.comparing(FileHandle::name));
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
-    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
-    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
@@ -85,7 +77,6 @@ public class LevelSelectScreen extends ScreenAdapter {
         for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
         game.batch.end();
     }
-    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width, height);

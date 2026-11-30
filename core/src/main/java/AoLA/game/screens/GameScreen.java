@@ -323,18 +323,6 @@ public class GameScreen implements Screen {
             int healthBefore = player.getHealth();
 
             player.update(delta);
-            if (player.consumeStrike()) {
-                com.badlogic.gdx.math.Rectangle strike = player.getStrikeBounds();
-                for (Enemy enemy : enemies) {
-                    com.badlogic.gdx.math.Rectangle enemyBounds = new com.badlogic.gdx.math.Rectangle(
-                        enemy.getPosition().x, enemy.getPosition().y,
-                        enemy.getCollisionWidth(), enemy.getCollisionHeight());
-                    if (enemy.isAlive() && strike.overlaps(enemyBounds)
-                        && collisionManager.hasLineOfSight(player, enemy)) {
-                        enemy.takeDamage(25);
-                    }
-                }
-            }
             updateTraps(delta);
 
             int collectedCoins =

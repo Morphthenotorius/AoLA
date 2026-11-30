@@ -37,8 +37,6 @@ public abstract class Living {
     protected Animation<TextureRegion> idleUp;
     protected Animation<TextureRegion> idleLeft;
     protected Animation<TextureRegion> idleRight;
-    private Animation<TextureRegion>[] diagonalWalk;
-    private int diagonalDirection = -1;
 
     protected Living(Vector2 position, float speed, int maxHealth, float width, float height) {
         this.position = new Vector2(position);
@@ -111,38 +109,6 @@ public abstract class Living {
     }
 
     /**
-     * Loads walking frames for down-left, down-right, up-left, and up-right.
-     * @param path relative asset path of the diagonal walking sheet
-     * @param mirrorUpLeft whether to mirror the up-right row for up-left
-     */
-    protected void initDiagonalWalk(String path, boolean mirrorUpLeft) {
-        Texture sheet = loadPixelSheet(path);
-        diagonalWalk = createSheetAnimations(sheet, false);
-        if (mirrorUpLeft) {
-            // The back-facing row looks right, so mirror it for up-left.
-            Animation<TextureRegion>[] mirrored = createSheetAnimations(sheet, true);
-            diagonalWalk[3] = diagonalWalk[2];
-            diagonalWalk[2] = mirrored[2];
-        }
-    }
-
-    /**
-     * Selects a diagonal walking animation from the actual movement.
-     * @param dx horizontal movement during this frame
-     * @param dy vertical movement during this frame
-     */
-    protected void updateDiagonalDirection(float dx, float dy) {
-        diagonalDirection = -1;
-        float ax = Math.abs(dx);
-        float ay = Math.abs(dy);
-        if (ax > 0.001f && ay > 0.001f
-            && Math.min(ax, ay) >= Math.max(ax, ay) * 0.4142f) {
-            if (dy < 0f) diagonalDirection = dx < 0f ? 0 : 1;
-            else diagonalDirection = dx < 0f ? 2 : 3;
-        }
-    }
-
-    /**
      * Creates four animations from the rows of a four-by-four sheet.
      * @param sheet texture containing animation frames
      * @param flip whether to mirror each frame horizontally
@@ -209,9 +175,6 @@ public abstract class Living {
     }
 
     protected TextureRegion getCurrentFrame() {
-        if (isMoving && diagonalWalk != null && diagonalDirection >= 0) {
-            return diagonalWalk[diagonalDirection].getKeyFrame(stateTime, true);
-        }
         Animation<TextureRegion> animation;
 
         switch (currentDirection) {

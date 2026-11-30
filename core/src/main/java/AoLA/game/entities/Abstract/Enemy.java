@@ -549,7 +549,6 @@ public abstract class Enemy extends Living {
         );
 
         updateFacingDirection(direction);
-        updateDiagonalDirection(position.x - oldPosition.x, position.y - oldPosition.y);
 
         boolean actuallyMoved =
             position.dst2(oldPosition) > 0.001f;
