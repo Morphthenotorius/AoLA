@@ -1,14 +1,17 @@
 package AoLA.game.world;
 
+import AoLA.game.Trap;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
+import com.badlogic.gdx.maps.tiled.TiledMapTileSet;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.maps.MapLayer;
@@ -34,6 +37,9 @@ public class MazeMap implements Disposable {
     private final int tileWidth;
     private final int tileHeight;
     private final boolean[][] walls;
+    private final Array<Trap> traps = new Array<>();
+    private TextureRegion closedTrap;
+    private TextureRegion openTrap;
 
     public MazeMap(Batch batch) {
         this(batch, MAP_PATH);
@@ -52,7 +58,36 @@ public class MazeMap implements Disposable {
         walls = new boolean[widthTiles][heightTiles];
         buildWallGrid();
         renderer = new OrthogonalTiledMapRenderer(map, 1f, batch);
+        loadTraps();
     }
+    private void loadTraps() {
+        MapLayer layer = map.getLayers().get("trapsObjects");
+        TiledMapTileSet tiles = map.getTileSets().getTileSet("traps");
+        if (layer == null || tiles == null) {
+            return;
+        }
+        Integer firstGid = tiles.getProperties().get("firstgid", Integer.class);
+        closedTrap = tiles.getTile(firstGid).getTextureRegion();
+        openTrap = tiles.getTile(firstGid + 1).getTextureRegion();
+
+        for (RectangleMapObject object : layer.getObjects().getByType(RectangleMapObject.class)) {
+            Rectangle bounds = object.getRectangle();
+            int damage = object.getProperties().get("damage", 1, Integer.class);
+            traps.add(new Trap(bounds.x, bounds.y, bounds.width, bounds.height, damage, 1.5f, 1f));
+        }
+    }
+
+    public Array<Trap> getTraps() {
+        return traps;
+    }
+
+    public void renderTraps(Batch batch) {
+        for (Trap trap : traps) {
+            Rectangle bounds = trap.getBounds();
+            batch.draw(trap.isOpen() ? openTrap : closedTrap, bounds.x, bounds.y, bounds.width, bounds.height);
+        }
+    }
+
     public Vector2 getExitPosition() {
         MapLayer exitLayer = map.getLayers().get(KEYS_OBJECT_LAYER);
         if (exitLayer == null) {
