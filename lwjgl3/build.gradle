@@ -209,3 +209,10 @@ tasks.withType(JavaExec.class).configureEach {
 if(enableGraalNative == 'true') {
   apply from: file("nativeimage.gradle")
 }
+// Temporary sprite animation viewer.
+tasks.register('spritePreview', JavaExec) {
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'AoLA.game.lwjgl3.SpritePreview'
+  workingDir = rootProject.file('assets').path
+  jvmArgs += '--enable-native-access=ALL-UNNAMED'
+}

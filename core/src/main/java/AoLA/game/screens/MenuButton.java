@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
+/** Lays out and draws an interactive menu button. */
 public class MenuButton {
     private static final Color TEXT_COLOR = new Color(0.88f, 0.80f, 0.78f, 1f);
     private String text;
@@ -16,36 +17,75 @@ public class MenuButton {
     private final Rectangle bounds = new Rectangle();
     private NinePatch normalPatch;
     private NinePatch hoverPatch;
+    /**
+     * Creates a button with a label and fallback color.
+     * @param text button label or text to draw
+     * @param color fallback or text color
+     */
     public MenuButton(String text, Color color) {
         this.text = text;
         this.color = color;
     }
+    /**
+     * Changes the button label.
+     * @param text button label or text to draw
+     */
     public void setText(String text) {
         this.text = text;
     }
+    /**
+     * Sets the normal and hovered button textures.
+     * @param normal normal skin
+     * @param hover hovered skin
+     */
     public void setSkin(NinePatch normal, NinePatch hover) {
         this.normalPatch = normal;
         this.hoverPatch = hover;
     }
+    /**
+     * Applies a shared skin to each button.
+     * @param buttons buttons to arrange or style
+     * @param normal normal skin
+     * @param hover hovered skin
+     */
     public static void applySkin(MenuButton[] buttons, NinePatch normal, NinePatch hover) {
         for (MenuButton button : buttons) {
             button.setSkin(normal, hover);
         }
     }
+    /**
+     * Sets the button bounds around the specified center.
+     * @param centerX horizontal center
+     * @param centerY vertical center
+     * @param width button width
+     * @param height button height
+     */
     public void setBounds(float centerX, float centerY, float width, float height) {
         bounds.set(centerX - width / 2f, centerY - height / 2f, width, height);
     }
+    /**
+     * Checks whether the pointer is over the button.
+     * @return whether the pointer is inside the button
+     */
     public boolean isHovered() {
         float mouseX = Gdx.input.getX();
         float mouseY = Gdx.graphics.getHeight() - Gdx.input.getY();
         return bounds.contains(mouseX, mouseY);
     }
+    /**
+     * Checks for a click inside the button.
+     * @return whether the button was clicked this frame
+     */
     public boolean isClicked() {
         if (!Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)) {
             return false;
         }
         return isHovered();
     }
+    /**
+     * Draws the fallback shape when no skin is set.
+     * @param shapeRenderer renderer for the fallback shape
+     */
     public void drawShape(ShapeRenderer shapeRenderer) {
         if (normalPatch != null) {
             return;
@@ -53,6 +93,12 @@ public class MenuButton {
         shapeRenderer.setColor(color);
         shapeRenderer.rect(bounds.x, bounds.y, bounds.width, bounds.height);
     }
+    /**
+     * Draws the button skin and centered text.
+     * @param batch batch used for drawing
+     * @param font font used for text
+     * @param scale text scale
+     */
     public void drawText(SpriteBatch batch, BitmapFont font, float scale) {
         if (normalPatch != null) {
             NinePatch patch = isHovered() ? hoverPatch : normalPatch;
@@ -68,12 +114,25 @@ public class MenuButton {
             bounds.y + (bounds.height + layout.height) / 2f + 2f
         );
     }
+    /**
+     * Calculates a UI scale for the screen size.
+     * @param screenWidth screen width in pixels
+     * @param screenHeight screen height in pixels
+     * @return scale factor
+     */
     public static float scaleFor(float screenWidth, float screenHeight) {
         return Math.max(
             0.45f,
             Math.min(1f, Math.min(screenWidth / 900f, screenHeight / 600f))
         );
     }
+    /**
+     * Arranges buttons in a centered vertical column.
+     * @param buttons buttons to arrange or style
+     * @param screenWidth screen width in pixels
+     * @param screenHeight screen height in pixels
+     * @return top edge of the button column
+     */
     public static float layoutColumn(
         MenuButton[] buttons,
         float screenWidth,
@@ -93,6 +152,12 @@ public class MenuButton {
         }
         return top;
     }
+    /**
+     * Positions a button near the bottom of the screen.
+     * @param button button to arrange
+     * @param screenWidth screen width in pixels
+     * @param screenHeight screen height in pixels
+     */
     public static void layoutBottom(
         MenuButton button,
         float screenWidth,
@@ -103,6 +168,15 @@ public class MenuButton {
         button.setBounds(screenWidth / 2f, buttonHeight * 1.2f, buttonWidth, buttonHeight
         );
     }
+    /**
+     * Draws text centered at the specified position.
+     * @param batch batch used for drawing
+     * @param font font used for text
+     * @param text button label or text to draw
+     * @param scale text scale
+     * @param centerX horizontal center
+     * @param topY vertical position of the text top
+     */
     public static void drawCentered(
         SpriteBatch batch,
         BitmapFont font,
@@ -113,6 +187,16 @@ public class MenuButton {
     ) {
         drawCentered(batch, font, text, scale, centerX, topY, TEXT_COLOR);
     }
+    /**
+     * Draws text centered at the specified position.
+     * @param batch batch used for drawing
+     * @param font font used for text
+     * @param text button label or text to draw
+     * @param scale text scale
+     * @param centerX horizontal center
+     * @param topY vertical position of the text top
+     * @param color fallback or text color
+     */
     public static void drawCentered(
         SpriteBatch batch,
         BitmapFont font,

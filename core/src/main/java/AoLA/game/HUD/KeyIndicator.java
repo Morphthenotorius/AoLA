@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 
+/** Draws the health frame and collected-key indicators. */
 public class KeyIndicator {
     public static final float SCALE = 2.3f;
     public static final float FRAME_H = 35f;
@@ -23,6 +24,9 @@ public class KeyIndicator {
     }
     private final Frame[][] frames = new Frame[3][4];
     private int keyCount = 0;
+    /**
+     * Loads the health and key indicator frames.
+     */
     public KeyIndicator() {
         String[] names = {"high", "middle", "low"};
         for (int i = 0; i < 3; i++) {
@@ -91,6 +95,10 @@ public class KeyIndicator {
         f.texture = t;
         return f;
     }
+    /**
+     * Sets the displayed key count, clamped from zero to three.
+     * @param count number of collected keys
+     */
     public void setKeyCount(int count) {
         keyCount = Math.max(0, Math.min(3, count));
     }
@@ -99,16 +107,34 @@ public class KeyIndicator {
         if (health > 20) return 1;
         return 2;
     }
+    /**
+     * Calculates the health bar rectangle for the selected frame.
+     * @param fx frame horizontal position
+     * @param fy frame vertical position
+     * @param health health percentage
+     * @param out rectangle receiving the calculated bounds
+     * @return the supplied rectangle containing the bar bounds
+     */
     public Rectangle getBarRect(float fx, float fy, float health, Rectangle out) {
         Frame f = frames[tierFor(health)][keyCount];
         return out.set(fx + BAR_X, fy + BAR_Y, (f.bx1 - f.bx0) * K, (f.by1 - f.by0) * K);
     }
+    /**
+     * Draws the frame for the current health and key count.
+     * @param batch sprite batch used for drawing
+     * @param fx frame horizontal position
+     * @param fy frame vertical position
+     * @param health health percentage
+     */
     public void render(SpriteBatch batch, float fx, float fy, float health) {
         Frame f = frames[tierFor(health)][keyCount];
         float x = fx + BAR_X - f.bx0 * K;
         float y = fy + BAR_Y - f.by0 * K;
         batch.draw(f.texture, x, y, f.w * K, f.h * K);
     }
+    /**
+     * Disposes all indicator textures.
+     */
     public void dispose() {
         for (Frame[] row : frames) {
             for (Frame f : row) {

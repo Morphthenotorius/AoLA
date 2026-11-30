@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+/** Displays the main menu and its navigation actions. */
 public class MenuScreen implements Screen {
     private final Main game;
     private final MenuButton startButton=new MenuButton("Start",new Color(0.16f,0.48f,0.24f,1f));
@@ -17,15 +18,21 @@ public class MenuScreen implements Screen {
     private final MenuButton quitButton=new MenuButton("Quit Game", new Color(0.62f, 0.20f, 0.17f, 1f));
     private final MenuButton[] buttons={startButton,leaderboardButton,settingsButton,creditsButton,quitButton};
 
+    /**
+     * Creates the menu screen.
+     * @param game shared game resources
+     */
     public MenuScreen(Main game) {
         this.game=game;
         MenuButton.applySkin(buttons,game.buttonNormal,game.buttonHover);
     }
+    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         game.soundManager.playMenuMusic();
     }
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width=Gdx.graphics.getWidth();
@@ -78,16 +85,21 @@ public class MenuScreen implements Screen {
             button.drawText(game.batch,game.menuFont,scale);
         }
         game.batch.end();}
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width,height);
     }
+    /** {@inheritDoc} */
     @Override
     public void pause() {}
+    /** {@inheritDoc} */
     @Override
     public void resume() {}
+    /** {@inheritDoc} */
     @Override
     public void hide() {}
+    /** {@inheritDoc} */
     @Override
     public void dispose() {}
 }

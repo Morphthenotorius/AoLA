@@ -28,11 +28,13 @@ public class CreditsScreen implements Screen {
         backButton.setSkin(game.buttonNormal, game.buttonHover);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
 
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
@@ -70,6 +72,7 @@ public class CreditsScreen implements Screen {
         game.batch.end();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width, height);
