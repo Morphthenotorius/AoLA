@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.ArrayList;
 public class LevelSelectScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
@@ -25,9 +26,28 @@ public class LevelSelectScreen extends ScreenAdapter {
     public LevelSelectScreen(Main game, Screen previousScreen) {
         this.game = game;
         this.previousScreen = previousScreen;
-        maps = Gdx.files.internal("maps").list(".tmx");
+        maps = findMaps();
         Arrays.sort(maps, Comparator.comparing(FileHandle::name));
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
+    }
+    /** Finds maps on disk or through the generated asset list when running from the classpath. */
+    private FileHandle[] findMaps() {
+        FileHandle[] found = Gdx.files.internal("maps").list(".tmx");
+        if (found.length > 0) return found;
+
+        ArrayList<FileHandle> result = new ArrayList<>();
+        FileHandle assetList = Gdx.files.internal("assets.txt");
+        if (assetList.exists()) {
+            for (String line : assetList.readString("UTF-8").split("\r?\n")) {
+                String path = line.trim().replace('\\', '/');
+                if (path.startsWith("maps/") && path.endsWith(".tmx")
+                    && path.indexOf('/', 5) == -1) {
+                    FileHandle map = Gdx.files.internal(path);
+                    if (map.exists()) result.add(map);
+                }
+            }
+        }
+        return result.toArray(new FileHandle[0]);
     }
     @Override
     public void show() {

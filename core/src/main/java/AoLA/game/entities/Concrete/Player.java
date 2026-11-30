@@ -6,23 +6,17 @@ import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 
 public class Player extends Living {
     private static final float SPRITE_HEIGHT = 78f;
     private final CollisionManager collisionManager;
-    private Animation<TextureRegion>[] hurtAnimations;
     public Player(float x, float y, CollisionManager collisionManager) {
         super(new Vector2(x, y), 250f, 100, 65f, 50f);
         this.collisionManager = collisionManager;
         setCollisionSize(50f, 64f);
         initPixelWalk("animations/akber_walk_v2.png");
-        hurtAnimations = createSheetAnimations(loadPixelSheet("animations/akber_hurt.png"), false);
-        for (Animation<TextureRegion> animation : hurtAnimations) {
-            animation.setPlayMode(Animation.PlayMode.NORMAL);
-        }
     }
     @Override
     protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
@@ -30,30 +24,6 @@ public class Player extends Living {
         float spriteX = position.x + (width - spriteWidth) / 2f;
         batch.draw(frame, spriteX, position.y, spriteWidth, SPRITE_HEIGHT);
     }
-    @Override
-    protected TextureRegion getCurrentFrame() {
-        int direction;
-        switch (currentDirection) {
-            case LEFT: direction = 1; break;
-            case RIGHT: direction = 2; break;
-            case UP: direction = 3; break;
-            default: direction = 0; break;
-        }
-        if (hurtTimer > 0f) {
-            return hurtAnimations[direction].getKeyFrame(0.5f - hurtTimer, false);
-        }
-        return super.getCurrentFrame();
-    }
-
-    @Override
-    public void takeDamage(int damage) {
-        int previousHealth = health;
-        super.takeDamage(damage);
-        if (health < previousHealth) {
-            hurtTimer = 0.5f;
-        }
-    }
-
     @Override
     public void update(float delta) {
         updateCombatEffects(delta);
