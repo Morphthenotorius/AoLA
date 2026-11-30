@@ -95,24 +95,20 @@ public class Main extends Game {
         batch.setProjectionMatrix(camera.combined);
         shapeRenderer.setProjectionMatrix(camera.combined);
     }
-    /** Returns whether the fog around the player is enabled. */
     public boolean isFogEnabled() { return fogEnabled; }
 
-    /** Saves the selected music setting. */
     public void setMusicEnabled(boolean enabled) {
         soundManager.setMusicEnabled(enabled);
         settings.putBoolean("music", enabled);
         settings.flush();
     }
 
-    /** Saves the selected sound-effects setting. */
     public void setEffectsEnabled(boolean enabled) {
         soundManager.setEffectsEnabled(enabled);
         settings.putBoolean("effects", enabled);
         settings.flush();
     }
 
-    /** Saves the selected fog setting. */
     public void setFogEnabled(boolean enabled) {
         fogEnabled = enabled;
         settings.putBoolean("fog", enabled);
