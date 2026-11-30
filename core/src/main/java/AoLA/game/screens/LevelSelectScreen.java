@@ -30,11 +30,9 @@ public class LevelSelectScreen extends ScreenAdapter {
         Arrays.sort(maps, Comparator.comparing(FileHandle::name));
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
-    /** Finds maps on disk or through the generated asset list when running from the classpath. */
     private FileHandle[] findMaps() {
         FileHandle[] found = Gdx.files.internal("maps").list(".tmx");
         if (found.length > 0) return found;
-
         ArrayList<FileHandle> result = new ArrayList<>();
         FileHandle assetList = Gdx.files.internal("assets.txt");
         if (assetList.exists()) {
@@ -80,7 +78,9 @@ public class LevelSelectScreen extends ScreenAdapter {
             }
             if (error == null) {
                 game.setScreen(new GameScreen(game, maps[selected].path()));
-                if (previousScreen instanceof GameScreen) previousScreen.dispose();
+                if (previousScreen instanceof GameScreen || previousScreen instanceof CharacterSelectScreen) {
+                    previousScreen.dispose();
+                }
                 return;
             }
         } else if (back.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {

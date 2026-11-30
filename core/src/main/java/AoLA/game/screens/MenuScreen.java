@@ -42,7 +42,7 @@ public class MenuScreen implements Screen {
                 Math.min(220f, panelWidth * 0.72f), buttonHeight);
         }
         if (startButton.isClicked()){
-            game.setScreen(new LevelSelectScreen(game, this));
+            game.setScreen(new CharacterSelectScreen(game, this));
             return;
         }
         if (quitButton.isClicked()) {

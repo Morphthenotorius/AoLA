@@ -178,11 +178,11 @@ public class GameScreen implements Screen {
 
         Vector2 spawn = maze.getPlayerSpawn();
 
-        player = new Player(
-            spawn.x,
-            spawn.y,
-            collisionManager
-        );
+        player = game.selectedAlienPath != null
+            ? new AoLA.game.entities.Concrete.AlienTestPlayer(spawn.x, spawn.y, collisionManager, game.selectedAlienPath)
+            : game.akber10Selected
+                ? new AoLA.game.entities.Concrete.Akber10(spawn.x, spawn.y, collisionManager)
+                : new Player(spawn.x, spawn.y, collisionManager);
 
         camera.position.set(
             spawn.x,
