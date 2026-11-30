@@ -28,7 +28,6 @@ public abstract class Living {
     protected boolean isMoving = false;
     protected float stateTime = 0f;
     protected final Array<Texture> loadedTextures = new Array<>();
-    protected final Vector2 knockbackVelocity = new Vector2();
     protected Animation<TextureRegion> walkDown;
     protected Animation<TextureRegion> walkUp;
     protected Animation<TextureRegion> walkLeft;
@@ -288,37 +287,11 @@ public abstract class Living {
         return bounds;
     }
 
-    public void applyKnockback(Vector2 attackerPosition, float force) {
-        Vector2 direction = new Vector2(position)
-            .sub(attackerPosition);
-
-        if (direction.isZero(0.001f)) {
-            direction.set(1f, 0f);
-        }
-
-        direction.nor();
-        knockbackVelocity.set(direction.scl(force));
-    }
-
     protected void updateCombatEffects(float delta) {
         if (hurtTimer > 0f) {
             hurtTimer = Math.max(0f, hurtTimer - delta);
         }
 
-        updateKnockback(delta);
-    }
-
-    protected void updateKnockback(float delta) {
-        if (knockbackVelocity.len2() > 1f) {
-            position.x += knockbackVelocity.x * delta;
-            position.y += knockbackVelocity.y * delta;
-
-            updateBounds();
-
-            knockbackVelocity.lerp(Vector2.Zero, 12f * delta);
-        } else {
-            knockbackVelocity.setZero();
-        }
     }
 
     protected void updateFacingDirection(Vector2 direction) {
