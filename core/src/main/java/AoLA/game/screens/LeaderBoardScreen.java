@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+/** Displays the saved best score and time. */
 public class LeaderBoardScreen implements Screen {
     private final Main game;
     private final Screen previousScreen;
@@ -18,6 +19,11 @@ public class LeaderBoardScreen implements Screen {
         new MenuButton("Score: 0", new Color(0.30f, 0.30f, 0.34f, 1f));
     private final MenuButton backButton =
         new MenuButton("Back", new Color(0.15f, 0.30f, 0.60f, 1f));
+    /**
+     * Creates the leader board screen.
+     * @param game shared game resources
+     * @param previousScreen screen restored when returning
+     */
     public LeaderBoardScreen(Main game, Screen previousScreen) {
         this.game = game;
         this.previousScreen = previousScreen;
@@ -25,10 +31,12 @@ public class LeaderBoardScreen implements Screen {
         scoreBox.setSkin(game.buttonNormal, game.buttonNormal);
         timeBox.setSkin(game.buttonNormal, game.buttonNormal);
     }
+    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
@@ -75,16 +83,21 @@ public class LeaderBoardScreen implements Screen {
         backButton.drawText(game.batch, game.menuFont, scale);
         game.batch.end();
     }
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width, height);
     }
+    /** {@inheritDoc} */
     @Override
     public void pause() {}
+    /** {@inheritDoc} */
     @Override
     public void resume() {}
+    /** {@inheritDoc} */
     @Override
     public void hide() {}
+    /** {@inheritDoc} */
     @Override
     public void dispose() {}
 }

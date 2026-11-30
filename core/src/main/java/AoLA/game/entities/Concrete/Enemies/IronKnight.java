@@ -3,6 +3,8 @@ package AoLA.game.entities.Concrete.Enemies;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Player;
 import AoLA.game.managers.CollisionManager;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class IronKnight extends Enemy {
 
@@ -38,4 +40,11 @@ public class IronKnight extends Enemy {
         );
         setRequiresLineOfSight(true);
     }
+    @Override
+    protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
+        float spriteSize = 70f;
+        batch.draw(frame, position.x + (width - spriteSize) / 2f,
+            position.y, spriteSize, spriteSize);
+    }
+
 }

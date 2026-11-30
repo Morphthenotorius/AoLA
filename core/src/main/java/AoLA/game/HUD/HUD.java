@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.Rectangle;
 
+/** Draws and updates the gameplay heads-up display. */
 public class HUD {
     private final HealthBar healthBar;
     private final KeyIndicator keyIndicator;
@@ -14,6 +15,10 @@ public class HUD {
     private final CoinCounter coinCounter;
     private final GameTimer timer;
     private final Rectangle bar = new Rectangle();
+    /**
+     * Creates the HUD components using the shared font.
+     * @param font shared font used to draw text
+     */
     public HUD(BitmapFont font) {
         this.font = font;
         healthBar = new HealthBar();
@@ -21,10 +26,22 @@ public class HUD {
         coinCounter = new CoinCounter(font);
         timer = new GameTimer(font);
     }
+    /**
+     * Updates health animation and the gameplay timer.
+     * @param delta elapsed time in seconds
+     */
     public void update(float delta) {
         healthBar.update(delta);
         timer.update(delta);
     }
+    /**
+     * Draws the health, keys, coins, and timer.
+     * @param batch sprite batch used for drawing
+     * @param x horizontal position
+     * @param y vertical position
+     * @param width available width
+     * @param height available height
+     */
     public void render(SpriteBatch batch, float x, float y, float width, float height) {
         float s = KeyIndicator.SCALE;
         float fx = 20;
@@ -62,12 +79,38 @@ public class HUD {
         timer.render(batch, timerX, timerY, timerIconH, coinX + coinWidth + 10f);
         font.getData().setScale(oldScaleX, oldScaleY);
     }
+    /**
+     * Increments the coin count.
+     */
     public void addCoin() { coinCounter.addCoin(); }
+    /**
+     * Updates the displayed key count.
+     * @param count number of collected keys
+     */
     public void setKeyCount(int count) { keyIndicator.setKeyCount(count); }
+    /**
+     * Returns the current coin score.
+     * @return current coin score
+     */
     public int getScore() { return coinCounter.getScore(); }
+    /**
+     * Returns the gameplay timer.
+     * @return gameplay timer
+     */
     public GameTimer getTimer() { return timer; }
+    /**
+     * Returns the health bar.
+     * @return health bar
+     */
     public HealthBar getHealthBar() { return healthBar; }
+    /**
+     * Returns the key indicator.
+     * @return key indicator
+     */
     public KeyIndicator getKeyIndicator() { return keyIndicator; }
+    /**
+     * Disposes the HUD textures.
+     */
     public void dispose() {
         keyIndicator.dispose();
         healthBar.dispose();

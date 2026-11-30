@@ -3,6 +3,8 @@ package AoLA.game.entities.Concrete.Enemies;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Player;
 import AoLA.game.managers.CollisionManager;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 public class ArcaneMage extends Enemy {
 
@@ -11,4 +13,11 @@ public class ArcaneMage extends Enemy {
         initCombatSpecs(320f, 420f, 70f, 2.0f);
         setRequiresLineOfSight(true);
     }
+    @Override
+    protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
+        float spriteSize = 70f;
+        batch.draw(frame, position.x + (width - spriteSize) / 2f,
+            position.y, spriteSize, spriteSize);
+    }
+
 }

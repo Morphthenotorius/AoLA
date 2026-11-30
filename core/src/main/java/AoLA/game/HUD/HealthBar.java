@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 
+/** Tracks and draws current and animated health. */
 public class HealthBar {
 
     private float health = 100f;
@@ -14,6 +15,9 @@ public class HealthBar {
 
     private final Texture pixel;
 
+    /**
+     * Creates the health bar texture.
+     */
     public HealthBar() {
 
         Pixmap pm = new Pixmap(
@@ -30,6 +34,10 @@ public class HealthBar {
         pm.dispose();
     }
 
+    /**
+     * Sets the target health percentage, clamped to the supported range.
+     * @param health health percentage
+     */
     public void setHealth(float health) {
 
         this.health = MathUtils.clamp(
@@ -39,6 +47,10 @@ public class HealthBar {
         );
     }
 
+    /**
+     * Interpolates the displayed health toward the target.
+     * @param delta elapsed time in seconds
+     */
     public void update(float delta) {
 
         displayedHealth = MathUtils.lerp(
@@ -48,14 +60,26 @@ public class HealthBar {
         );
     }
 
+    /**
+     * Returns the target health percentage.
+     * @return health percentage
+     */
     public float getHealth() {
         return health;
     }
 
+    /**
+     * Returns the animated health percentage.
+     * @return displayed health percentage
+     */
     public float getDisplayedHealth() {
         return displayedHealth;
     }
 
+    /**
+     * Returns the color for the current health tier.
+     * @return health color
+     */
     public Color getHealthColor() {
 
         if (health <= 20f) {
@@ -69,6 +93,11 @@ public class HealthBar {
         return Color.GREEN;
     }
 
+    /**
+     * Draws the background and animated health fill.
+     * @param batch sprite batch used for drawing
+     * @param bar destination rectangle for the health bar
+     */
     public void render(SpriteBatch batch, Rectangle bar) {
 
         batch.setColor(Color.DARK_GRAY);
@@ -101,6 +130,9 @@ public class HealthBar {
         batch.setColor(Color.WHITE);
     }
 
+    /**
+     * Disposes the health bar texture.
+     */
     public void dispose() {
         pixel.dispose();
     }
