@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+/** Displays the game-over result and navigation actions. */
 public class GameOverScreen implements Screen {
     private final Main game;
     private final int score;
@@ -16,16 +17,24 @@ public class GameOverScreen implements Screen {
     private final MenuButton menuButton =
         new MenuButton("Main Menu", new Color(0.30f, 0.30f, 0.34f, 1f));
     private final MenuButton[] buttons = { playAgainButton, menuButton };
+    /**
+     * Creates the game over screen.
+     * @param game shared game resources
+     * @param score score to display
+     * @param mapPath selected map path
+     */
     public GameOverScreen(Main game, int score, String mapPath) {
         this.game = game;
         this.score = score;
         this.mapPath = mapPath;
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
+    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
@@ -68,19 +77,24 @@ public class GameOverScreen implements Screen {
         }
         game.batch.end();
     }
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width, height);
     }
+    /** {@inheritDoc} */
     @Override
     public void pause() {
     }
+    /** {@inheritDoc} */
     @Override
     public void resume() {
     }
+    /** {@inheritDoc} */
     @Override
     public void hide() {
     }
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
     }

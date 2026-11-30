@@ -6,6 +6,8 @@ import AoLA.game.entities.Concrete.Player;
 import AoLA.game.managers.CollisionManager;
 
 import com.badlogic.gdx.graphics.g2d.Animation;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
@@ -35,6 +37,9 @@ public abstract class Enemy extends Living {
     private boolean hasAttackAnimations = false;
     private boolean attackDamageApplied = false;
     private final int attackHitFrame = 3;
+    private Animation<TextureRegion>[][] mummyAttacks;
+    private int mummyAttackIndex;
+    private Animation<TextureRegion>[] hurtAnimations;
 
     private boolean attackAnimationPlaying = false;
     private float attackAnimationTime = 0f;
@@ -83,30 +88,38 @@ public abstract class Enemy extends Living {
 
         if (useNewSpriteFormat) {
 
-            // Load idle and walking animations.
-            initDirectionalAnimations(
-                "enemy_asset/" + enemyName,
-                6,
-                0.12f
-            );
-
-            // The character sheets contain walk and talk frames. Hold the
-            // first talk frame for idle and use a single walk cycle for attacks.
             if ("arcane_mage".equalsIgnoreCase(enemyName)
                 || "iron_knight".equalsIgnoreCase(enemyName)) {
-                idleDown = new Animation<>(0.12f, idleDown.getKeyFrame(0f));
-                idleUp = new Animation<>(0.12f, idleUp.getKeyFrame(0f));
-                idleLeft = new Animation<>(0.12f, idleLeft.getKeyFrame(0f));
-                idleRight = new Animation<>(0.12f, idleRight.getKeyFrame(0f));
-                attackDown = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_down", 6, 0.12f);
-                attackDown.setPlayMode(Animation.PlayMode.NORMAL);
-                attackUp = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_up", 6, 0.12f);
-                attackUp.setPlayMode(Animation.PlayMode.NORMAL);
-                attackLeft = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_left", 6, 0.12f);
-                attackLeft.setPlayMode(Animation.PlayMode.NORMAL);
-                attackRight = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_right", 6, 0.12f);
-                attackRight.setPlayMode(Animation.PlayMode.NORMAL);
+                String name = "arcane_mage".equalsIgnoreCase(enemyName) ? "mage" : "knight";
+                initPixelWalk("animations/" + name + "_walk.png");
+                Animation<TextureRegion>[] attacks = createSheetAnimations(
+                    loadPixelSheet("animations/" + name + "_attack.png"), false);
+                attackDown = attacks[0];
+                attackLeft = attacks[1];
+                attackRight = attacks[2];
+                attackUp = attacks[3];
+                for (Animation<TextureRegion> animation : attacks) {
+                    animation.setPlayMode(Animation.PlayMode.NORMAL);
+                }
+                initHurtSheet("animations/" + name + "_hurt.png");
                 hasAttackAnimations = true;
+            } else {
+                initDirectionalAnimations("enemy_asset/" + enemyName, 6, 0.12f);
+            }
+
+            // These monsters include directional hurt frames in their sprite packs.
+            if ("bat".equalsIgnoreCase(enemyName) || "goblin".equalsIgnoreCase(enemyName)
+                || "skeleton".equalsIgnoreCase(enemyName) || "zombie".equalsIgnoreCase(enemyName)
+                || "ghost".equalsIgnoreCase(enemyName)) {
+                String hurtPath = "enemy_asset/" + enemyName + "/hurt";
+                @SuppressWarnings("unchecked")
+                Animation<TextureRegion>[] reactions = (Animation<TextureRegion>[]) new Animation<?>[4];
+                String[] directions = {"down", "left", "right", "up"};
+                for (int i = 0; i < directions.length; i++) {
+                    reactions[i] = loadDirectionalAnimation(hurtPath, "hurt_" + directions[i], 6, 0.08f);
+                    reactions[i].setPlayMode(Animation.PlayMode.NORMAL);
+                }
+                hurtAnimations = reactions;
             }
 
             // Load attack animations for enemies with complete attack sprite sets.
@@ -208,7 +221,10 @@ public abstract class Enemy extends Living {
     public void update(float delta) {
 
         updateCombatEffects(delta);
-
+        if (hurtTimer > 0f) {
+            stopAnimation();
+            return;
+        }
         updateAttackAnimation(delta);
 
         if (!canAct()) {
@@ -225,6 +241,64 @@ public abstract class Enemy extends Living {
         updateCooldowns(delta);
         updateState();
         executeState(delta);
+    }
+
+    /**
+     * Loads the Mummy attack variants for all four directions.
+     */
+    @SuppressWarnings("unchecked")
+    protected void initMummyAttacks() {
+        String[] directions = {"down", "left", "right", "up"};
+        mummyAttacks = (Animation<TextureRegion>[][]) new Animation<?>[4][];
+        for (int i = 0; i < directions.length; i++) {
+            Texture sheet = loadPixelSheet("animations/mummy_" + directions[i] + "_attacks.png");
+            mummyAttacks[i] = createSheetAnimations(sheet, i == 1);
+            for (Animation<TextureRegion> animation : mummyAttacks[i]) {
+                animation.setPlayMode(Animation.PlayMode.NORMAL);
+            }
+        }
+        hasAttackAnimations = true;
+    }
+
+    /**
+     * Loads four directional hurt reactions from a sprite sheet.
+     * @param path asset path of the hurt sheet
+     */
+    protected void initHurtSheet(String path) {
+        hurtAnimations = createSheetAnimations(loadPixelSheet(path), false);
+        for (Animation<TextureRegion> animation : hurtAnimations) {
+            animation.setPlayMode(Animation.PlayMode.NORMAL);
+        }
+    }
+
+    @Override
+    public void takeDamage(int damage) {
+        int oldHealth = health;
+        super.takeDamage(damage);
+        if (health < oldHealth) {
+            hurtTimer = 0.5f;
+            attackAnimationPlaying = false;
+        }
+    }
+
+    /** Returns whether a damage reaction is still visible. */
+    public boolean isReactingToDamage() {
+        return hurtTimer > 0f;
+    }
+
+    @Override
+    protected TextureRegion getCurrentFrame() {
+        if (hurtTimer > 0f && hurtAnimations != null) {
+            int direction;
+            switch (currentDirection) {
+                case LEFT: direction = 1; break;
+                case RIGHT: direction = 2; break;
+                case UP: direction = 3; break;
+                default: direction = 0; break;
+            }
+            return hurtAnimations[direction].getKeyFrame(0.5f - hurtTimer, false);
+        }
+        return super.getCurrentFrame();
     }
 
     private void updateAttackAnimation(float delta) {
@@ -272,7 +346,16 @@ public abstract class Enemy extends Living {
     }
 
     private Animation<TextureRegion> getAttackAnimation() {
-
+        if (mummyAttacks != null) {
+            int direction;
+            switch (currentDirection) {
+                case LEFT: direction = 1; break;
+                case RIGHT: direction = 2; break;
+                case UP: direction = 3; break;
+                default: direction = 0; break;
+            }
+            return mummyAttacks[direction][mummyAttackIndex];
+        }
         switch (currentDirection) {
 
             case UP:
@@ -297,14 +380,22 @@ public abstract class Enemy extends Living {
         }
 
         attackDamageApplied = false;
+        if (mummyAttacks != null) mummyAttackIndex = com.badlogic.gdx.math.MathUtils.random(3);
         attackAnimationPlaying = true;
         attackAnimationTime = 0f;
     }
 
     @Override
     public void render(SpriteBatch batch) {
-
-        if (!attackAnimationPlaying) {
+        if (hurtTimer > 0f && hurtAnimations == null) {
+            float elapsed = 0.5f - hurtTimer;
+            float shake = com.badlogic.gdx.math.MathUtils.sin(elapsed * 30f) * 3f;
+            batch.setColor(1f, 0.25f, 0.25f, 1f);
+            batch.draw(super.getCurrentFrame(), position.x + shake, position.y, width, height);
+            batch.setColor(Color.WHITE);
+            return;
+        }
+        if (!attackAnimationPlaying || hurtTimer > 0f) {
             super.render(batch);
             return;
         }
@@ -320,13 +411,7 @@ public abstract class Enemy extends Living {
         TextureRegion frame =
             animation.getKeyFrame(attackAnimationTime, false);
 
-        batch.draw(
-            frame,
-            position.x,
-            position.y,
-            width,
-            height
-        );
+        drawFrame(batch, frame);
     }
 
     private boolean canAct() {
@@ -464,6 +549,7 @@ public abstract class Enemy extends Living {
         );
 
         updateFacingDirection(direction);
+        updateDiagonalDirection(position.x - oldPosition.x, position.y - oldPosition.y);
 
         boolean actuallyMoved =
             position.dst2(oldPosition) > 0.001f;

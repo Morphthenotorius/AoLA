@@ -8,6 +8,7 @@ import com.badlogic.gdx.ScreenAdapter;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+/** Displays the audio and fog-of-war settings. */
 public class SettingsScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
@@ -16,15 +17,22 @@ public class SettingsScreen extends ScreenAdapter {
     private final MenuButton fog = new MenuButton("Fog", Color.GRAY);
     private final MenuButton back = new MenuButton("Back", Color.GRAY);
     private final MenuButton[] buttons = {music, effects, fog, back};
+    /**
+     * Creates the settings screen.
+     * @param game shared game resources
+     * @param previousScreen screen restored when returning
+     */
     public SettingsScreen(Main game, Screen previousScreen) {
         this.game = game;
         this.previousScreen = previousScreen;
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
+    /** {@inheritDoc} */
     @Override
     public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
@@ -65,6 +73,7 @@ public class SettingsScreen extends ScreenAdapter {
         }
         game.batch.end();
     }
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
         game.resizeCamera(width, height);

@@ -4,23 +4,47 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
+/** Tracks and displays collected coins and their score. */
 public class CoinCounter {
     private int coins=0;
     private Texture coinTexture;
     private BitmapFont font;
+    /**
+     * Creates the counter using the shared font.
+     * @param font shared font used to draw text
+     */
     public CoinCounter(BitmapFont font){
         coinTexture = new  Texture(Gdx.files.internal("coin.png"));
         this.font = font;
     }
+    /**
+     * Adds one coin.
+     */
     public void addCoin(){
         coins++;
     }
+    /**
+     * Returns the number of collected coins.
+     * @return collected coin count
+     */
     public int getCoins(){
         return coins;
     }
+    /**
+     * Returns the score represented by collected coins.
+     * @return current coin score
+     */
     public int getScore(){
         return coins;
     }
+    /**
+     * Draws the coin icon and count.
+     * @param batch sprite batch used for drawing
+     * @param x horizontal position
+     * @param y vertical position
+     * @param width available width
+     * @param height available height
+     */
     public void render(SpriteBatch batch,float x,float y,float width,float height){
         float oldScaleX = font.getData().scaleX;
         float oldScaleY = font.getData().scaleY;
@@ -29,6 +53,9 @@ public class CoinCounter {
         font.draw(batch,String.valueOf(coins),x+width+10,y+height/2f+font.getCapHeight()/2f);
         font.getData().setScale(oldScaleX, oldScaleY);
     }
+    /**
+     * Disposes the coin texture.
+     */
     public void dispose(){
         coinTexture.dispose();
     }

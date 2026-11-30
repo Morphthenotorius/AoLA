@@ -41,6 +41,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
+/** Coordinates the gameplay world, HUD, and pause menu. */
 public class GameScreen implements Screen {
 
     private List<Enemy> enemies;
@@ -94,10 +95,19 @@ public class GameScreen implements Screen {
         exitButton
     };
 
+    /**
+     * Creates the game screen.
+     * @param game shared game resources
+     */
     public GameScreen(Main game) {
         this(game, MazeMap.MAP_PATH);
     }
 
+    /**
+     * Creates the game screen.
+     * @param game shared game resources
+     * @param mapPath selected map path
+     */
     public GameScreen(Main game, String mapPath) {
         this.game = game;
         this.mapPath = mapPath;
@@ -219,6 +229,7 @@ public class GameScreen implements Screen {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void show() {
 
@@ -287,6 +298,7 @@ public class GameScreen implements Screen {
         dispose();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void render(float delta) {
 
@@ -311,6 +323,18 @@ public class GameScreen implements Screen {
             int healthBefore = player.getHealth();
 
             player.update(delta);
+            if (player.consumeStrike()) {
+                com.badlogic.gdx.math.Rectangle strike = player.getStrikeBounds();
+                for (Enemy enemy : enemies) {
+                    com.badlogic.gdx.math.Rectangle enemyBounds = new com.badlogic.gdx.math.Rectangle(
+                        enemy.getPosition().x, enemy.getPosition().y,
+                        enemy.getCollisionWidth(), enemy.getCollisionHeight());
+                    if (enemy.isAlive() && strike.overlaps(enemyBounds)
+                        && collisionManager.hasLineOfSight(player, enemy)) {
+                        enemy.takeDamage(25);
+                    }
+                }
+            }
             updateTraps(delta);
 
             int collectedCoins =
@@ -322,8 +346,14 @@ public class GameScreen implements Screen {
             }
 
             // Update all enemies
-            for (Enemy enemy : enemies) {
+            java.util.Iterator<Enemy> enemyIterator = enemies.iterator();
+            while (enemyIterator.hasNext()) {
+                Enemy enemy = enemyIterator.next();
                 enemy.update(delta);
+                if (!enemy.isAlive() && !enemy.isReactingToDamage()) {
+                    enemyIterator.remove();
+                    enemy.dispose();
+                }
             }
 
             if (player.getHealth() < healthBefore) {
@@ -378,10 +408,10 @@ public class GameScreen implements Screen {
             float panelHeight = Math.min(490f, height * 0.92f);
             float panelWidth = Math.min(380f, width * 0.90f);
             float panelY = (height - panelHeight) / 2f;
-            float buttonHeight = Math.min(48f, panelHeight * 0.10f);
-            float gap = Math.min(12f, panelHeight * 0.025f);
+            float buttonHeight = Math.min(40f, panelHeight * 0.08f);
+            float gap = Math.min(8f, panelHeight * 0.016f);
             float buttonWidth = Math.min(220f, panelWidth * 0.72f);
-            pauseTop = panelY + panelHeight - panelHeight * 0.25f;
+            pauseTop = panelY + panelHeight * 0.70f;
             for (int i = 0; i < pauseButtons.length; i++) {
                 float centerY = pauseTop - buttonHeight / 2f - i * (buttonHeight + gap);
                 pauseButtons[i].setBounds(width / 2f, centerY, buttonWidth, buttonHeight);
@@ -615,7 +645,7 @@ public class GameScreen implements Screen {
             "PAUSED",
             1.15f * Math.min(scale, panelWidth / 380f),
             width / 2f,
-            panelY + panelHeight * 0.89f
+            panelY + panelHeight * 0.84f
         );
 
         for (MenuButton button : pauseButtons) {
@@ -629,6 +659,7 @@ public class GameScreen implements Screen {
         game.batch.end();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
 
@@ -646,18 +677,22 @@ public class GameScreen implements Screen {
         );
     }
 
+    /** {@inheritDoc} */
     @Override
     public void pause() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public void resume() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public void hide() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
 

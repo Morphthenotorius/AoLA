@@ -2,6 +2,8 @@ package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
 import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
@@ -35,6 +37,8 @@ public abstract class Living {
     protected Animation<TextureRegion> idleUp;
     protected Animation<TextureRegion> idleLeft;
     protected Animation<TextureRegion> idleRight;
+    private Animation<TextureRegion>[] diagonalWalk;
+    private int diagonalDirection = -1;
 
     protected Living(Vector2 position, float speed, int maxHealth, float width, float height) {
         this.position = new Vector2(position);
@@ -69,6 +73,96 @@ public abstract class Living {
         walkLeft = loadDirectionalAnimation(basePath + "/walk", "walk_left", frameCount, frameDuration);
         walkRight = loadDirectionalAnimation(basePath + "/walk", "walk_right", frameCount, frameDuration);
     }
+    /**
+     * Loads a four-by-four sprite sheet using a compact pixel resolution.
+     * @param path relative asset path of the sheet
+     * @return texture owned by this character
+     */
+    protected Texture loadPixelSheet(String path) {
+        Pixmap source = new Pixmap(Gdx.files.internal(path));
+        Pixmap pixels = new Pixmap(256, 256, Pixmap.Format.RGBA8888);
+        pixels.setBlending(Pixmap.Blending.None);
+        pixels.setFilter(Pixmap.Filter.NearestNeighbour);
+        pixels.drawPixmap(source, 0, 0, source.getWidth(), source.getHeight(),
+            0, 0, 256, 256);
+        Texture texture = new Texture(pixels);
+        source.dispose();
+        pixels.dispose();
+        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        loadedTextures.add(texture);
+        return texture;
+    }
+
+    /**
+     * Initializes four-direction walking animations from the selected sheet.
+     * @param path relative asset path of the walking sheet
+     */
+    protected void initPixelWalk(String path) {
+        Texture sheet = loadPixelSheet(path);
+        Animation<TextureRegion>[] animations = createSheetAnimations(sheet, false);
+        walkDown = animations[0];
+        walkLeft = animations[1];
+        walkRight = animations[2];
+        walkUp = animations[3];
+        idleDown = new Animation<>(0.14f, walkDown.getKeyFrame(0f));
+        idleLeft = new Animation<>(0.14f, walkLeft.getKeyFrame(0f));
+        idleRight = new Animation<>(0.14f, walkRight.getKeyFrame(0f));
+        idleUp = new Animation<>(0.14f, walkUp.getKeyFrame(0f));
+    }
+
+    /**
+     * Loads walking frames for down-left, down-right, up-left, and up-right.
+     * @param path relative asset path of the diagonal walking sheet
+     * @param mirrorUpLeft whether to mirror the up-right row for up-left
+     */
+    protected void initDiagonalWalk(String path, boolean mirrorUpLeft) {
+        Texture sheet = loadPixelSheet(path);
+        diagonalWalk = createSheetAnimations(sheet, false);
+        if (mirrorUpLeft) {
+            // The back-facing row looks right, so mirror it for up-left.
+            Animation<TextureRegion>[] mirrored = createSheetAnimations(sheet, true);
+            diagonalWalk[3] = diagonalWalk[2];
+            diagonalWalk[2] = mirrored[2];
+        }
+    }
+
+    /**
+     * Selects a diagonal walking animation from the actual movement.
+     * @param dx horizontal movement during this frame
+     * @param dy vertical movement during this frame
+     */
+    protected void updateDiagonalDirection(float dx, float dy) {
+        diagonalDirection = -1;
+        float ax = Math.abs(dx);
+        float ay = Math.abs(dy);
+        if (ax > 0.001f && ay > 0.001f
+            && Math.min(ax, ay) >= Math.max(ax, ay) * 0.4142f) {
+            if (dy < 0f) diagonalDirection = dx < 0f ? 0 : 1;
+            else diagonalDirection = dx < 0f ? 2 : 3;
+        }
+    }
+
+    /**
+     * Creates four animations from the rows of a four-by-four sheet.
+     * @param sheet texture containing animation frames
+     * @param flip whether to mirror each frame horizontally
+     * @return animations in row order
+     */
+    @SuppressWarnings("unchecked")
+    protected Animation<TextureRegion>[] createSheetAnimations(Texture sheet, boolean flip) {
+        Animation<TextureRegion>[] animations = (Animation<TextureRegion>[]) new Animation<?>[4];
+        for (int row = 0; row < 4; row++) {
+            Array<TextureRegion> frames = new Array<>();
+            for (int column = 0; column < 4; column++) {
+                TextureRegion frame = new TextureRegion(sheet, column * 64, row * 64, 64, 64);
+                if (flip) frame.flip(true, false);
+                frames.add(frame);
+            }
+            animations[row] = new Animation<>(0.14f, frames, Animation.PlayMode.LOOP);
+        }
+        return animations;
+    }
+
     protected void initAnimations(String downPath, String upPath, String leftPath, String rightPath, int frameCount, float frameDuration) {
         walkDown = loadAnimation(downPath, frameCount, frameDuration);
         walkUp = loadAnimation(upPath, frameCount, frameDuration);
@@ -115,6 +209,9 @@ public abstract class Living {
     }
 
     protected TextureRegion getCurrentFrame() {
+        if (isMoving && diagonalWalk != null && diagonalDirection >= 0) {
+            return diagonalWalk[diagonalDirection].getKeyFrame(stateTime, true);
+        }
         Animation<TextureRegion> animation;
 
         switch (currentDirection) {
@@ -147,7 +244,7 @@ public abstract class Living {
         if (animation == null) {
             throw new IllegalStateException("Animation is not loaded for direction: " + currentDirection);
         }
-        return animation.getKeyFrame(stateTime, true);
+        return animation.getKeyFrame(isMoving ? stateTime : 0f, true);
     }
 
     public void takeDamage(int damage) {
