@@ -36,6 +36,8 @@ public class Main extends Game {
     private Texture buttonHoverTexture;
     private Preferences preferences;
     private int bestScore;
+    private Preferences settings;
+    private boolean fogEnabled;
 
     public SoundManager soundManager;
     private float bestTime;
@@ -81,6 +83,10 @@ public class Main extends Game {
         camera = new OrthographicCamera();
         viewport = new FitViewport(WORLD_W, WORLD_H, camera);
         soundManager = new SoundManager();
+        settings = Gdx.app.getPreferences("AoLASettings");
+        soundManager.setMusicEnabled(settings.getBoolean("music", true));
+        soundManager.setEffectsEnabled(settings.getBoolean("effects", true));
+        fogEnabled = settings.getBoolean("fog", false);
         setScreen(new MenuScreen(this));
     }
     public void resizeCamera(int width, int height) {
@@ -89,6 +95,30 @@ public class Main extends Game {
         batch.setProjectionMatrix(camera.combined);
         shapeRenderer.setProjectionMatrix(camera.combined);
     }
+    /** Returns whether the fog around the player is enabled. */
+    public boolean isFogEnabled() { return fogEnabled; }
+
+    /** Saves the selected music setting. */
+    public void setMusicEnabled(boolean enabled) {
+        soundManager.setMusicEnabled(enabled);
+        settings.putBoolean("music", enabled);
+        settings.flush();
+    }
+
+    /** Saves the selected sound-effects setting. */
+    public void setEffectsEnabled(boolean enabled) {
+        soundManager.setEffectsEnabled(enabled);
+        settings.putBoolean("effects", enabled);
+        settings.flush();
+    }
+
+    /** Saves the selected fog setting. */
+    public void setFogEnabled(boolean enabled) {
+        fogEnabled = enabled;
+        settings.putBoolean("fog", enabled);
+        settings.flush();
+    }
+
     public int getBestScore() {
         return bestScore;
     }

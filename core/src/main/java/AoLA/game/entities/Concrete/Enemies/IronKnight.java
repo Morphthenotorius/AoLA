@@ -36,5 +36,6 @@ public class IronKnight extends Enemy {
             65f,
             1.5f
         );
+        setRequiresLineOfSight(true);
     }
 }

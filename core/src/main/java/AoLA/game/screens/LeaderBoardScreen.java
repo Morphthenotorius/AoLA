@@ -61,9 +61,9 @@ public class LeaderBoardScreen implements Screen {
         float sandH = buttonHeight;
         float sandW = sandH * game.sandWatchTexture.getWidth() / game.sandWatchTexture.getHeight();
         float sandX = groupX + (trophyW - sandW) / 2f;
-        game.menuFont.getData().setScale(2f);
+        game.menuFont.getData().setScale(1f);
         float titleWidthAtOne = new GlyphLayout(game.menuFont, "LEADERBOARD").width;
-        float titleScale = Math.min(2f * scale, panelWidth * 0.75f / titleWidthAtOne);
+        float titleScale = Math.min(2f * scale, panelWidth * 0.82f / titleWidthAtOne);
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);

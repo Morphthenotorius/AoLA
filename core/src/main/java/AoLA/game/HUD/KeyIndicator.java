@@ -73,9 +73,21 @@ public class KeyIndicator {
         f.bx1 = r;
         f.by0 = h - bestE;
         f.by1 = h - bestS;
-        Texture t = new Texture(pm, true);
+        // Fully transparent pixels can retain bright RGB values from the cutout.
+        // Clear those values before filtering to prevent pale fringes.
+        Pixmap cleaned = new Pixmap(w, h, Pixmap.Format.RGBA8888);
+        cleaned.setBlending(Pixmap.Blending.None);
+        cleaned.drawPixmap(pm, 0, 0);
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int pixel = cleaned.getPixel(x, y);
+                if ((pixel & 0xff) <= 10) cleaned.drawPixel(x, y, 0);
+            }
+        }
+        Texture t = new Texture(cleaned);
+        cleaned.dispose();
         pm.dispose();
-        t.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
+        t.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         f.texture = t;
         return f;
     }

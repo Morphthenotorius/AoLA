@@ -1,4 +1,5 @@
-package AoLA.game.entities.Abstract;
+
+    package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.EnemyState;
 import AoLA.game.entities.Concrete.Player;
@@ -15,6 +16,7 @@ public abstract class Enemy extends Living {
 
     private final Player target;
     private final CollisionManager collisionManager;
+    private boolean requiresLineOfSight = false;
 
     private final Vector2 pointA;
     private final Vector2 pointB;
@@ -29,8 +31,11 @@ public abstract class Enemy extends Living {
     protected float attackCooldown;
     protected float attackTimer;
 
-    // Bat attack animations
+    // Attack animations for Bat and Goblin
     private boolean hasAttackAnimations = false;
+    private boolean attackDamageApplied = false;
+    private final int attackHitFrame = 3;
+
     private boolean attackAnimationPlaying = false;
     private float attackAnimationTime = 0f;
 
@@ -78,16 +83,38 @@ public abstract class Enemy extends Living {
 
         if (useNewSpriteFormat) {
 
-            // Load Bat's idle and walking animations.
+            // Load idle and walking animations.
             initDirectionalAnimations(
                 "enemy_asset/" + enemyName,
                 6,
                 0.12f
             );
 
-            // Load attack animations ONLY for Bat.
-            if ("bat".equalsIgnoreCase(enemyName)) {
+            // The character sheets contain walk and talk frames. Hold the
+            // first talk frame for idle and use a single walk cycle for attacks.
+            if ("arcane_mage".equalsIgnoreCase(enemyName)
+                || "iron_knight".equalsIgnoreCase(enemyName)) {
+                idleDown = new Animation<>(0.12f, idleDown.getKeyFrame(0f));
+                idleUp = new Animation<>(0.12f, idleUp.getKeyFrame(0f));
+                idleLeft = new Animation<>(0.12f, idleLeft.getKeyFrame(0f));
+                idleRight = new Animation<>(0.12f, idleRight.getKeyFrame(0f));
+                attackDown = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_down", 6, 0.12f);
+                attackDown.setPlayMode(Animation.PlayMode.NORMAL);
+                attackUp = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_up", 6, 0.12f);
+                attackUp.setPlayMode(Animation.PlayMode.NORMAL);
+                attackLeft = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_left", 6, 0.12f);
+                attackLeft.setPlayMode(Animation.PlayMode.NORMAL);
+                attackRight = loadDirectionalAnimation("enemy_asset/" + enemyName + "/walk", "walk_right", 6, 0.12f);
+                attackRight.setPlayMode(Animation.PlayMode.NORMAL);
+                hasAttackAnimations = true;
+            }
 
+            // Load attack animations for enemies with complete attack sprite sets.
+            if ("bat".equalsIgnoreCase(enemyName)
+                || "goblin".equalsIgnoreCase(enemyName)
+                || "skeleton".equalsIgnoreCase(enemyName)
+                || "zombie".equalsIgnoreCase(enemyName)
+                || "ghost".equalsIgnoreCase(enemyName)) {
                 hasAttackAnimations = true;
 
                 String attackPath =
@@ -189,6 +216,12 @@ public abstract class Enemy extends Living {
             return;
         }
 
+        // Do not move while attack animation is playing.
+        if (attackAnimationPlaying) {
+            stopAnimation();
+            return;
+        }
+
         updateCooldowns(delta);
         updateState();
         executeState(delta);
@@ -205,8 +238,33 @@ public abstract class Enemy extends Living {
         Animation<TextureRegion> animation =
             getAttackAnimation();
 
-        if (animation == null ||
-            animation.isAnimationFinished(attackAnimationTime)) {
+        if (animation == null) {
+            attackAnimationPlaying = false;
+            attackAnimationTime = 0f;
+            return;
+        }
+
+        // Apply damage only once at the hit frame.
+        if (!attackDamageApplied
+            && animation.getKeyFrameIndex(attackAnimationTime)
+            >= attackHitFrame) {
+
+            attackDamageApplied = true;
+
+            boolean targetInRange =
+                position.dst(target.getPosition()) <= attackRange;
+
+            boolean canHitTarget =
+                !requiresLineOfSight
+                    || collisionManager.hasLineOfSight(this, target);
+
+            if (target.isAlive() && targetInRange && canHitTarget) {
+                target.takeDamage(attackDamage);
+            }
+        }
+
+        // Finish attack animation.
+        if (animation.isAnimationFinished(attackAnimationTime)) {
 
             attackAnimationPlaying = false;
             attackAnimationTime = 0f;
@@ -238,6 +296,7 @@ public abstract class Enemy extends Living {
             return;
         }
 
+        attackDamageApplied = false;
         attackAnimationPlaying = true;
         attackAnimationTime = 0f;
     }
@@ -291,6 +350,16 @@ public abstract class Enemy extends Living {
 
         float distance = position.dst(target.getPosition());
 
+        boolean canSeeTarget =
+            !requiresLineOfSight
+                || collisionManager.hasLineOfSight(this, target);
+
+        // If a wall blocks the enemy's vision, stop chasing.
+        if (!canSeeTarget) {
+            currentState = EnemyState.PATROL;
+            return;
+        }
+
         if (distance <= attackRange) {
 
             currentState = EnemyState.ATTACK;
@@ -303,7 +372,7 @@ public abstract class Enemy extends Living {
 
             currentState = EnemyState.CHASE;
 
-        } else if (distance > loseSightRadius) {
+        } else {
 
             currentState = EnemyState.PATROL;
         }
@@ -414,6 +483,13 @@ public abstract class Enemy extends Living {
 
         stopAnimation();
 
+        if (requiresLineOfSight
+            && !collisionManager.hasLineOfSight(this, target)) {
+
+            currentState = EnemyState.CHASE;
+            return;
+        }
+
         Vector2 directionToTarget =
             new Vector2(target.getPosition()).sub(position);
 
@@ -423,9 +499,12 @@ public abstract class Enemy extends Living {
 
         if (attackTimer <= 0f) {
 
-            startAttackAnimation();
-
-            target.takeDamage(attackDamage);
+            if (hasAttackAnimations) {
+                startAttackAnimation();
+            } else {
+                // Legacy enemies without attack animations.
+                target.takeDamage(attackDamage);
+            }
 
             attackTimer = attackCooldown;
         }
@@ -442,5 +521,9 @@ public abstract class Enemy extends Living {
         this.loseSightRadius = loseSightRadius;
         this.attackRange = attackRange;
         this.attackCooldown = attackCooldown;
+    }
+
+    protected void setRequiresLineOfSight(boolean required) {
+        this.requiresLineOfSight = required;
     }
 }

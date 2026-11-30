@@ -1,0 +1,84 @@
+package AoLA.game.screens;
+
+import AoLA.game.Main;
+import AoLA.game.world.MazeMap;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.utils.ScreenUtils;
+import java.util.Arrays;
+import java.util.Comparator;
+public class LevelSelectScreen extends ScreenAdapter {
+    private final Main game;
+    private final Screen previousScreen;
+    private final FileHandle[] maps;
+    private final MenuButton previous = new MenuButton("Previous", Color.GRAY);
+    private final MenuButton next = new MenuButton("Next", Color.GRAY);
+    private final MenuButton play = new MenuButton("Play", Color.GREEN);
+    private final MenuButton back = new MenuButton("Back", Color.GRAY);
+    private final MenuButton[] buttons = {previous, next, play, back};
+    private int selected;
+    private String error;
+    public LevelSelectScreen(Main game, Screen previousScreen) {
+        this.game = game;
+        this.previousScreen = previousScreen;
+        maps = Gdx.files.internal("maps").list(".tmx");
+        Arrays.sort(maps, Comparator.comparing(FileHandle::name));
+        MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
+    }
+    @Override
+    public void show() {
+        game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+    }
+    @Override
+    public void render(float delta) {
+        int width = Gdx.graphics.getWidth();
+        int height = Gdx.graphics.getHeight();
+        float scale = MenuButton.scaleFor(width, height);
+        float top = MenuButton.layoutColumn(buttons, width, height);
+        if (previous.isClicked() && maps.length > 0) {
+            selected = (selected + maps.length - 1) % maps.length;
+            error = null;
+        } else if (next.isClicked() && maps.length > 0) {
+            selected = (selected + 1) % maps.length;
+            error = null;
+        } else if (play.isClicked() && maps.length > 0) {
+            error = null;
+            MazeMap check = null;
+            try {
+                check = new MazeMap(game.batch, maps[selected].path());
+                check.getExitPosition();
+                check.getPlayerSpawn();
+            } catch (RuntimeException exception) {
+                error = "Could not load this map";
+                Gdx.app.error("LevelSelect", "Invalid map " + maps[selected].path(), exception);
+            } finally {
+                if (check != null) check.dispose();
+            }
+            if (error == null) {
+                game.setScreen(new GameScreen(game, maps[selected].path()));
+                if (previousScreen instanceof GameScreen) previousScreen.dispose();
+                return;
+            }
+        } else if (back.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+            game.setScreen(previousScreen);
+            return;
+        }
+        ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
+        game.batch.begin();
+        String title = maps.length == 0 ? "No maps found" : maps[selected].nameWithoutExtension();
+        MenuButton.drawCentered(game.batch, game.menuFont, title, scale, width / 2f, top + 55f * scale);
+        if (error != null) {
+            MenuButton.drawCentered(game.batch, game.menuFont, error, 0.55f * scale, width / 2f, top + 25f * scale);
+        }
+        for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
+        game.batch.end();
+    }
+    @Override
+    public void resize(int width, int height) {
+        game.resizeCamera(width, height);
+    }
+}

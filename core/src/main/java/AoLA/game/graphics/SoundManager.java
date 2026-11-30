@@ -6,6 +6,8 @@ import com.badlogic.gdx.audio.Sound;
 
 public class SoundManager {
 
+    private boolean musicEnabled = true;
+    private boolean effectsEnabled = true;
     private Music menuMusic;
     private Music gameMusic;
     private Music pauseMusic;
@@ -56,7 +58,7 @@ public class SoundManager {
         menuMusic.stop();
 
         gameMusic.setLooping(true);
-        gameMusic.setVolume(0.5f);
+        gameMusic.setVolume(musicEnabled ? 0.5f : 0f);
         gameMusic.play();
     }
 
@@ -65,23 +67,23 @@ public class SoundManager {
     }
 
     public void playKeySound() {
-        keySound.play(0.5f);
+        if (effectsEnabled) keySound.play(0.5f);
     }
 
     public void playCoinSound() {
-        coinSound.play(0.5f);
+        if (effectsEnabled) coinSound.play(0.5f);
     }
 
     public void playDamageSound() {
-        damageSound.play(0.5f);
+        if (effectsEnabled) damageSound.play(0.5f);
     }
 
     public void playVictorySound() {
-        victorySound.play(0.5f);
+        if (effectsEnabled) victorySound.play(0.5f);
     }
 
     public void playGameOverSound() {
-        gameOverSound.play(0.5f);
+        if (effectsEnabled) gameOverSound.play(0.5f);
     }
 
     public void playPauseMusic() {
@@ -89,7 +91,7 @@ public class SoundManager {
         gameMusic.pause();
 
         pauseMusic.setLooping(true);
-        pauseMusic.setVolume(0.5f);
+        pauseMusic.setVolume(musicEnabled ? 0.5f : 0f);
         pauseMusic.play();
     }
 
@@ -105,13 +107,37 @@ public class SoundManager {
         pauseMusic.stop();
 
         menuMusic.setLooping(true);
-        menuMusic.setVolume(0.5f);
+        menuMusic.setVolume(musicEnabled ? 0.5f : 0f);
         menuMusic.play();
     }
 
     public void stopMenuMusic() {
         menuMusic.stop();
     }
+
+    /** Enables or mutes all background music while preserving the current track. */
+    public void setMusicEnabled(boolean enabled) {
+        musicEnabled = enabled;
+        float volume = enabled ? 0.5f : 0f;
+        menuMusic.setVolume(volume);
+        gameMusic.setVolume(volume);
+        pauseMusic.setVolume(volume);
+    }
+
+    /** Enables or mutes sound effects. */
+    public void setEffectsEnabled(boolean enabled) {
+        effectsEnabled = enabled;
+        if (!enabled) {
+            keySound.stop();
+            coinSound.stop();
+            damageSound.stop();
+            victorySound.stop();
+            gameOverSound.stop();
+        }
+    }
+
+    public boolean isMusicEnabled() { return musicEnabled; }
+    public boolean isEffectsEnabled() { return effectsEnabled; }
 
     public void dispose() {
 

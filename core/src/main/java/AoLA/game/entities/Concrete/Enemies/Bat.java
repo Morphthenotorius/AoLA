@@ -36,5 +36,6 @@ public class Bat extends Enemy {
             45f,
             1.2f
         );
+        setRequiresLineOfSight(true);
     }
 }

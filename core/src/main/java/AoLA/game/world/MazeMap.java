@@ -36,19 +36,19 @@ public class MazeMap implements Disposable {
     private final boolean[][] walls;
 
     public MazeMap(Batch batch) {
-        map = new TmxMapLoader().load(MAP_PATH);
-
+        this(batch, MAP_PATH);
+    }
+    public MazeMap(Batch batch, String path) {
+        map = new TmxMapLoader().load(path);
         if (!(map.getLayers().get(WALLS_LAYER) instanceof TiledMapTileLayer)) {
             map.dispose();
             throw new GdxRuntimeException("Missing tile layer '" + WALLS_LAYER + "' in " + MAP_PATH);
         }
         wallsLayer = (TiledMapTileLayer) map.getLayers().get(WALLS_LAYER);
-
         widthTiles = wallsLayer.getWidth();
         heightTiles = wallsLayer.getHeight();
         tileWidth = (int) wallsLayer.getTileWidth();
         tileHeight = (int) wallsLayer.getTileHeight();
-
         walls = new boolean[widthTiles][heightTiles];
         buildWallGrid();
         renderer = new OrthogonalTiledMapRenderer(map, 1f, batch);
@@ -81,7 +81,6 @@ public class MazeMap implements Disposable {
         }
         return new Vector2(tileWidth, tileHeight);
     }
-
     private void buildWallGrid() {
         for (int x = 0; x < widthTiles; x++) {
             for (int y = 0; y < heightTiles; y++) {
@@ -92,28 +91,22 @@ public class MazeMap implements Disposable {
             }
         }
     }
-
     @Override
     public void dispose() {
-        renderer.dispose();   // does not dispose the shared batch
+        renderer.dispose();
         map.dispose();
     }
-
     public boolean isWallTile(int col, int row) {
         if (col < 0 || row < 0 || col >= widthTiles || row >= heightTiles) return true; // out of bounds blocks
         return walls[col][row];
     }
-
     public boolean isWall(float x, float y) {
         return isWallTile(worldToCol(x), worldToRow(y));
     }
-
     public int worldToCol(float x) { return (int) Math.floor(x / tileWidth); }
     public int worldToRow(float y) { return (int) Math.floor(y / tileHeight); }
-
     public float tileToWorldX(int col) { return col * tileWidth; }
     public float tileToWorldY(int row) { return row * tileHeight; }
-
     public TiledMap getMap() { return map; }
     public OrthogonalTiledMapRenderer getRenderer() { return renderer; }
     public int getWidthTiles() { return widthTiles; }
@@ -122,55 +115,34 @@ public class MazeMap implements Disposable {
     public int getTileHeight() { return tileHeight; }
     public int getWidthPixels() { return widthTiles * tileWidth; }
     public int getHeightPixels() { return heightTiles * tileHeight; }
-
     public void render(OrthographicCamera camera) {
         renderer.setView(camera);
         renderer.render();
     }
-
-    /** Draws the tile-backed objects stored in the map's object layers. */
     public void renderObjects(Batch batch) {
         for (MapLayer layer : map.getLayers()) {
             if (!layer.isVisible() || ENEMIES_OBJECT_LAYER.equals(layer.getName())) {
                 continue;
             }
-
             for (MapObject object : layer.getObjects()) {
                 if (!object.isVisible() || PLAYER_SPAWN_NAME.equals(object.getName()) || !(object instanceof TiledMapTileMapObject)) {
                     continue;
                 }
-
                 TiledMapTileMapObject tileObject = (TiledMapTileMapObject) object;
                 TextureRegion region = tileObject.getTextureRegion();
-
-                batch.draw(
-                    region,
-                    tileObject.getX(),
-                    tileObject.getY(),
-                    tileObject.getOriginX(),
-                    tileObject.getOriginY(),
-                    region.getRegionWidth(),
-                    region.getRegionHeight(),
-                    tileObject.getScaleX(),
-                    tileObject.getScaleY(),
-                    tileObject.getRotation()
-                );
+                batch.draw(region, tileObject.getX(), tileObject.getY(), tileObject.getOriginX(), tileObject.getOriginY(), region.getRegionWidth(), region.getRegionHeight(), tileObject.getScaleX(), tileObject.getScaleY(), tileObject.getRotation());
             }
         }
     }
-
-    /** Removes the door tiles that overlap this door object. */
     public void openDoor(Rectangle doorBounds) {
         TiledMapTileLayer doorsLayer = (TiledMapTileLayer) map.getLayers().get(DOORS_TILE_LAYER);
         if (doorsLayer == null) {
             return;
         }
-
         int firstColumn = worldToCol(doorBounds.x);
         int lastColumn = worldToCol(doorBounds.x + doorBounds.width - 1f);
         int firstRow = worldToRow(doorBounds.y);
         int lastRow = worldToRow(doorBounds.y + doorBounds.height - 1f);
-
         for (int column = firstColumn; column <= lastColumn; column++) {
             for (int row = firstRow; row <= lastRow; row++) {
                 doorsLayer.setCell(column, row, null);

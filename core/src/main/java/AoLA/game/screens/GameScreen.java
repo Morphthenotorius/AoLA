@@ -1,10 +1,14 @@
 package AoLA.game.screens;
 
+import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
 import AoLA.game.entities.Abstract.Enemy;
+import AoLA.game.entities.Concrete.Enemies.Ghost;
+import AoLA.game.entities.Concrete.Enemies.Goblin;
 import AoLA.game.entities.Abstract.EnemyFactory;
 import AoLA.game.entities.Concrete.Player;
+import AoLA.game.entities.Concrete.Enemies.Zombie;
 import AoLA.game.entities.Concrete.Enemies.Bat;
 import AoLA.game.entities.Concrete.Enemies.IronKnight;
 import AoLA.game.entities.Concrete.Enemies.Mummy;
@@ -31,6 +35,7 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
 
@@ -42,6 +47,7 @@ public class GameScreen implements Screen {
     private static final float EXIT_REACH_DISTANCE = 48f;
 
     private final Main game;
+    private final String mapPath;
 
     private Player player;
     private MazeMap maze;
@@ -62,6 +68,12 @@ public class GameScreen implements Screen {
     private final MenuButton resumeButton =
         new MenuButton("Resume", new Color(0.16f, 0.48f, 0.24f, 1f));
 
+    private final MenuButton loadMapButton =
+        new MenuButton("Load Map", new Color(0.15f, 0.30f, 0.60f, 1f));
+
+    private final MenuButton settingsButton =
+        new MenuButton("Settings", new Color(0.20f, 0.35f, 0.55f, 1f));
+
     private final MenuButton restartButton =
         new MenuButton("Restart", new Color(0.62f, 0.20f, 0.17f, 1f));
 
@@ -73,14 +85,20 @@ public class GameScreen implements Screen {
 
     private final MenuButton[] pauseButtons = {
         resumeButton,
+        loadMapButton,
+        settingsButton,
         restartButton,
         leaderboardButton,
         exitButton
     };
 
     public GameScreen(Main game) {
+        this(game, MazeMap.MAP_PATH);
+    }
 
+    public GameScreen(Main game, String mapPath) {
         this.game = game;
+        this.mapPath = mapPath;
 
         MenuButton.applySkin(
             pauseButtons,
@@ -130,7 +148,7 @@ public class GameScreen implements Screen {
             maze.dispose();
         }
 
-        maze = new MazeMap(game.batch);
+        maze = new MazeMap(game.batch, mapPath);
         gameRules = new GameRules();
 
         collisionManager = new CollisionManager(
@@ -167,12 +185,10 @@ public class GameScreen implements Screen {
         // Enemy list
         enemies = new ArrayList<>();
 
-        // Enemy factories
-        EnemyFactory<Skeleton> skeletonFactory = Skeleton::new;
-        EnemyFactory<Mummy> mummyFactory = Mummy::new;
-        EnemyFactory<IronKnight> ironKnightFactory = IronKnight::new;
-        EnemyFactory<Bat> batFactory = Bat::new;
-
+        List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(
+            Skeleton::new, Mummy::new, IronKnight::new, Bat::new,
+            ArcaneMage::new, Goblin::new, Zombie::new, Ghost::new
+        );
         Random random = new Random();
 
         // Enemy spawn layer
@@ -194,54 +210,9 @@ public class GameScreen implements Screen {
                 float x = spawnEnemy.getX();
                 float y = spawnEnemy.getY();
 
-                // Randomly select one of four enemies
-                int enemyType = random.nextInt(4);
-
-                switch (enemyType) {
-
-                    case 0:
-                        enemies.add(
-                            skeletonFactory.create(
-                                x, y, x, y,
-                                player,
-                                collisionManager
-                            )
-                        );
-                        break;
-
-                    case 1:
-                        enemies.add(
-                            mummyFactory.create(
-                                x, y, x, y,
-                                player,
-                                collisionManager
-                            )
-                        );
-                        break;
-
-                    case 2:
-                        enemies.add(
-                            ironKnightFactory.create(
-                                x, y, x, y,
-                                player,
-                                collisionManager
-                            )
-                        );
-                        break;
-
-                    case 3:
-                        enemies.add(
-                            batFactory.create(
-                                x, y, x, y,
-                                player,
-                                collisionManager
-                            )
-                        );
-                        break;
-
-                    default:
-                        break;
-                }
+                EnemyFactory<? extends Enemy> factory =
+                    enemyFactories.get(random.nextInt(enemyFactories.size()));
+                enemies.add(factory.create(x, y, x, y, player, collisionManager));
             }
         }
     }
@@ -294,7 +265,7 @@ public class GameScreen implements Screen {
         game.soundManager.playVictorySound();
 
         game.setScreen(
-            new YouWin(game, score)
+            new YouWin(game, score, mapPath)
         );
 
         dispose();
@@ -338,11 +309,6 @@ public class GameScreen implements Screen {
                 enemy.update(delta);
             }
 
-            // Damage test key
-            if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
-                player.takeDamage(10);
-            }
-
             if (player.getHealth() < healthBefore) {
                 game.soundManager.playDamageSound();
             }
@@ -361,16 +327,10 @@ public class GameScreen implements Screen {
                 game.soundManager.playGameOverSound();
 
                 game.setScreen(
-                    new GameOverScreen(game, score)
+                    new GameOverScreen(game, score, mapPath)
                 );
 
                 dispose();
-                return;
-            }
-
-            // Win test key
-            if (Gdx.input.isKeyJustPressed(Input.Keys.Y)) {
-                showWin();
                 return;
             }
 
@@ -398,11 +358,17 @@ public class GameScreen implements Screen {
 
         } else {
 
-            pauseTop = MenuButton.layoutColumn(
-                pauseButtons,
-                width,
-                height
-            );
+            float panelHeight = Math.min(490f, height * 0.92f);
+            float panelWidth = Math.min(380f, width * 0.90f);
+            float panelY = (height - panelHeight) / 2f;
+            float buttonHeight = Math.min(48f, panelHeight * 0.10f);
+            float gap = Math.min(12f, panelHeight * 0.025f);
+            float buttonWidth = Math.min(220f, panelWidth * 0.72f);
+            pauseTop = panelY + panelHeight - panelHeight * 0.25f;
+            for (int i = 0; i < pauseButtons.length; i++) {
+                float centerY = pauseTop - buttonHeight / 2f - i * (buttonHeight + gap);
+                pauseButtons[i].setBounds(width / 2f, centerY, buttonWidth, buttonHeight);
+            }
 
             if (handlePauseClicks()) {
                 return;
@@ -450,6 +416,10 @@ public class GameScreen implements Screen {
 
         game.batch.end();
 
+        if (game.isFogEnabled()) {
+            drawFog();
+        }
+
         game.batch.setProjectionMatrix(
             game.camera.combined
         );
@@ -475,12 +445,48 @@ public class GameScreen implements Screen {
         }
     }
 
+    /** Covers the world outside the player's visible radius. */
+    private void drawFog() {
+        float centerX = player.getPosition().x + player.getWidth() / 2f;
+        float centerY = player.getPosition().y + player.getHeight() / 2f;
+        float radius = 220f;
+        float outerRadius = (camera.viewportWidth + camera.viewportHeight) * camera.zoom * 2f;
+        game.shapeRenderer.setProjectionMatrix(camera.combined);
+        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        game.shapeRenderer.setColor(Color.BLACK);
+        int segments = 96;
+        for (int i = 0; i < segments; i++) {
+            float angle1 = com.badlogic.gdx.math.MathUtils.PI2 * i / segments;
+            float angle2 = com.badlogic.gdx.math.MathUtils.PI2 * (i + 1) / segments;
+            float innerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * radius;
+            float innerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * radius;
+            float innerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * radius;
+            float innerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * radius;
+            float outerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * outerRadius;
+            float outerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * outerRadius;
+            float outerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * outerRadius;
+            float outerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * outerRadius;
+            game.shapeRenderer.triangle(innerX1, innerY1, outerX1, outerY1, outerX2, outerY2);
+            game.shapeRenderer.triangle(innerX1, innerY1, outerX2, outerY2, innerX2, innerY2);
+        }
+        game.shapeRenderer.end();
+        game.shapeRenderer.setProjectionMatrix(game.camera.combined);
+    }
+
     private boolean handlePauseClicks() {
 
         if (resumeButton.isClicked()) {
 
             paused = false;
             game.soundManager.resumeGameMusic();
+
+        } else if (loadMapButton.isClicked()) {
+            game.setScreen(new LevelSelectScreen(game, this));
+            return true;
+
+        } else if (settingsButton.isClicked()) {
+            game.setScreen(new SettingsScreen(game, this));
+            return true;
 
         } else if (restartButton.isClicked()) {
 
@@ -547,13 +553,13 @@ public class GameScreen implements Screen {
         game.shapeRenderer.end();
 
         float panelWidth = Math.min(
-            342f,
-            width * 0.76f
+            380f,
+            width * 0.90f
         );
 
         float panelHeight = Math.min(
-            387f,
-            height * 0.76f
+            490f,
+            height * 0.92f
         );
 
         float panelX = (width - panelWidth) / 2f;
@@ -589,9 +595,9 @@ public class GameScreen implements Screen {
             game.batch,
             game.menuFont,
             "PAUSED",
-            1.5f * scale,
+            1.15f * Math.min(scale, panelWidth / 380f),
             width / 2f,
-            top + 35f * scale
+            panelY + panelHeight * 0.89f
         );
 
         for (MenuButton button : pauseButtons) {

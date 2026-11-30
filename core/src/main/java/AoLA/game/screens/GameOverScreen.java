@@ -10,14 +10,16 @@ import com.badlogic.gdx.utils.ScreenUtils;
 public class GameOverScreen implements Screen {
     private final Main game;
     private final int score;
+    private final String mapPath;
     private final MenuButton playAgainButton =
         new MenuButton("Play Again", new Color(0.62f, 0.20f, 0.17f, 1f));
     private final MenuButton menuButton =
         new MenuButton("Main Menu", new Color(0.30f, 0.30f, 0.34f, 1f));
     private final MenuButton[] buttons = { playAgainButton, menuButton };
-    public GameOverScreen(Main game, int score) {
+    public GameOverScreen(Main game, int score, String mapPath) {
         this.game = game;
         this.score = score;
+        this.mapPath = mapPath;
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
     @Override
@@ -31,7 +33,7 @@ public class GameOverScreen implements Screen {
         float scale = MenuButton.scaleFor(width, height);
         float top = MenuButton.layoutColumn(buttons, width, height);
         if (playAgainButton.isClicked()) {
-            game.setScreen(new GameScreen(game));
+            game.setScreen(new GameScreen(game, mapPath));
             return;
         }
         if (menuButton.isClicked()) {

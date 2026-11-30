@@ -12,9 +12,10 @@ public class MenuScreen implements Screen {
     private final Main game;
     private final MenuButton startButton=new MenuButton("Start",new Color(0.16f,0.48f,0.24f,1f));
     private final MenuButton leaderboardButton=new MenuButton("Leaderboard",new Color(0.15f,0.30f,0.60f,1f));
+    private final MenuButton settingsButton=new MenuButton("Settings",new Color(0.20f,0.35f,0.55f,1f));
     private final MenuButton creditsButton=new MenuButton("Credits",new Color(0.40f,0.25f,0.55f,1f));
     private final MenuButton quitButton=new MenuButton("Quit Game", new Color(0.62f, 0.20f, 0.17f, 1f));
-    private final MenuButton[] buttons={startButton,leaderboardButton,creditsButton,quitButton};
+    private final MenuButton[] buttons={startButton,leaderboardButton,settingsButton,creditsButton,quitButton};
 
     public MenuScreen(Main game) {
         this.game=game;
@@ -31,9 +32,18 @@ public class MenuScreen implements Screen {
         int height=Gdx.graphics.getHeight();
         ScreenUtils.clear(0.07f, 0.04f, 0.05f, 1f);
         float scale=MenuButton.scaleFor(width,height);
-        float top=MenuButton.layoutColumn(buttons,width,height);
+        float panelHeight = Math.min(490f, height * 0.92f);
+        float panelWidth = Math.min(380f, width * 0.90f);
+        float panelY = (height - panelHeight) / 2f;
+        float buttonHeight = Math.min(50f, panelHeight * 0.10f);
+        float gap = Math.min(12f, panelHeight * 0.025f);
+        float top = panelY + panelHeight * 0.72f;
+        for (int i = 0; i < buttons.length; i++) {
+            buttons[i].setBounds(width / 2f, top - buttonHeight / 2f - i * (buttonHeight + gap),
+                Math.min(220f, panelWidth * 0.72f), buttonHeight);
+        }
         if (startButton.isClicked()){
-            game.setScreen(new GameScreen(game));
+            game.setScreen(new LevelSelectScreen(game, this));
             return;
         }
         if (quitButton.isClicked()) {
@@ -44,18 +54,18 @@ public class MenuScreen implements Screen {
             game.setScreen(new LeaderBoardScreen(game,this));
             return;
         }
+        if (settingsButton.isClicked()) {
+            game.setScreen(new SettingsScreen(game, this));
+            return;
+        }
         if (creditsButton.isClicked()){
             game.setScreen(new CreditsScreen(game,this));
             return;
         }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
-        float panelWidth = Math.min(342f, width * 0.76f);
-        float panelHeight = Math.min(387f, height * 0.76f);
         float panelX = (width - panelWidth) / 2f;
-        float panelY = (height - panelHeight) / 2f;
         game.batch.begin();
-        game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight
-        );
+        game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         game.batch.end();
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
         for(MenuButton button:buttons){
@@ -63,8 +73,7 @@ public class MenuScreen implements Screen {
         }
         game.shapeRenderer.end();
         game.batch.begin();
-        MenuButton.drawCentered(game.batch, game.menuFont, "AoLA",
-            1.5f * scale, width / 2f, top + 35f * scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, "AoLA", 1.15f * scale, width / 2f, panelY + panelHeight * 0.88f);
         for (MenuButton button:buttons){
             button.drawText(game.batch,game.menuFont,scale);
         }
