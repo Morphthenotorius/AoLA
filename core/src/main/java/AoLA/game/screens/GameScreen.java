@@ -3,6 +3,7 @@ package AoLA.game.screens;
 import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
+import AoLA.game.Trap;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Enemies.Ghost;
 import AoLA.game.entities.Concrete.Enemies.Goblin;
@@ -29,6 +30,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
+import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.FitViewport;
@@ -245,6 +247,20 @@ public class GameScreen implements Screen {
         }
     }
 
+    private void updateTraps(float delta) {
+        for (Trap trap : maze.getTraps()) {
+            trap.update(delta);
+            Rectangle bounds = trap.getBounds();
+            Vector2 position = player.getPosition();
+            if (trap.canDamage() && bounds.overlaps(new Rectangle(
+                position.x, position.y, player.getCollisionWidth(), player.getCollisionHeight()
+            ))) {
+                player.takeDamage(trap.getDamage());
+                trap.triggerCooldown(1f);
+            }
+        }
+    }
+
     private boolean reachedExit() {
 
         if (gameRules.getCollectedKeyCount() <= 0) {
@@ -319,6 +335,7 @@ public class GameScreen implements Screen {
                     }
                 }
             }
+            updateTraps(delta);
 
             int collectedCoins =
                 collisionManager.collectCoins(player);
@@ -431,6 +448,7 @@ public class GameScreen implements Screen {
         game.batch.begin();
 
         maze.renderObjects(game.batch);
+        maze.renderTraps(game.batch);
 
         player.render(game.batch);
 
