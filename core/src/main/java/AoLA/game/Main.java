@@ -17,6 +17,8 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends Game {
+    public boolean akber10Selected = false;
+    public String selectedAlienPath = null;
     public static final float WORLD_W = 640;
     public static final float WORLD_H = 480;
     public SpriteBatch batch;
