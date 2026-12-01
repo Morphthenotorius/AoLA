@@ -26,17 +26,18 @@ On Windows, use `gradlew.bat` in place of `./gradlew`. The desktop run task uses
 | Control | Action |
 | --- | --- |
 | W, A, S, D or arrow keys | Move |
-| Space | Attack in the direction Akber is facing |
+| Left mouse click | Attack in the direction Akber is facing |
 | Escape | Pause or resume |
 | F11 | Toggle fullscreen |
-| Mouse | Select menu items |
+| Left mouse click | Select menu items |
+| B | Transform when playing as Akber10 |
 
-Choose **Start**, use **Previous** and **Next** to select a map, then select **Play**. The pause menu also offers map selection, settings, restart, leaderboard, and a return to the main menu.
+Choose **Start**, select a character and map, then select **Play** or **Continue**. The pause menu also offers map selection, settings, restart, leaderboard, and a return to the main menu.
 
 ## Gameplay
 
-- Collect keys to unlock matching doors. A collected key is required to win at the exit.
-- Enemies are chosen at random at spawn markers. Contact and attacks can reduce health.
+- Collect keys to unlock matching doors.
+- Enemy spawn markers select random enemies by default.
 - Collect coins for score. Health, key count, coins, and elapsed time appear in the HUD.
 - The exit arrow points towards the map's exit. Victory and game-over screens offer replay and return to the menu.
 - The leaderboard stores the best coin score and its time between runs.
@@ -47,18 +48,15 @@ The settings screen is available from the main and pause menus. Music, sound eff
 
 ## Maps
 
-The level selector lists `.tmx` files in `assets/maps`. The bundled levels are `maze.tmx` and `Faig.tmx`. Maps use the Tiled format and require their referenced tilesets and images.
+- **Maze** and **Faig** are dungeon levels.
 
-The current game loader expects a tile layer named `Walls`, an object named `PlayerSpawn`, and an `Exit` rectangle in `triggersObjects`. Keys use a `keyId` property, matching rectangles in `doorsObjects`. Enemy markers are in `enemiesObjects`. Compatible rectangle traps can be placed in `trapsObjects` using the `traps` tileset.
+Editable Tiled maps live in `assets/maps`.
 
 ## Project structure
 
-- `core/src/main/java/AoLA/game/screens` contains menus and gameplay screens.
-- `core/src/main/java/AoLA/game/HUD` contains the health, key, score, and timer displays.
-- `core/src/main/java/AoLA/game/entities` contains the player and enemies.
-- `core/src/main/java/AoLA/game/world`, `managers`, and `rules` contain map loading, collision, and game rules.
-- `assets` contains maps, textures, fonts, and audio.
-- `lwjgl3` contains the desktop launcher.
+- `core/` — gameplay, screens, HUD, and save logic
+- `lwjgl3/` — desktop launcher
+- `assets/` — maps, sprites, fonts, and audio
 
 ## Dependencies
 
@@ -69,19 +67,24 @@ The core module uses libGDX and its FreeType extension. The desktop module uses 
 - The current selector loads TMX files. The course's `.properties` map format is not implemented.
 - Map validation checks only part of the required map structure and does not verify that the exit is reachable.
 - The exit arrow uses one exit position. The game does not yet choose the nearest of multiple exits.
-- Full game save/load, configurable controls, and the required event system are not implemented.
+- Collected keys are saved per map. Restart clears that map’s progress.
 - Enemy patrol endpoints currently coincide at spawn. Arcane Mage and Iron Knight use the new four-direction attack and hurt sprite sheets.
 - Window-position warnings can appear on Wayland when switching fullscreen.
 - The course brief specifies different Gradle and libGDX versions. Confirm the required versions with the course staff.
 
-## Team responsibilities
+## Team credits
 
-- Faiq — maps and level loading
-- Məhəmməd — player, input, and enemies
-- Kənan — collisions and game mechanics
-- Aydın — rendering, camera, and resizing
-- Əkbər — screens, HUD, and project documentation
+| Team member | Contributions |
+| --- | --- |
+| Faiq (`Faig0`) | Level design, maps, and level loading |
+| Məhəmməd (`morphthenotorius`) | Player controls, enemy gameplay, and code integration for character sprites and animations |
+| Kənan (`KenanAsgarli`) | Collision detection and game rules |
+| Aydın | Rendering, camera, and window resizing |
+| Əkbər (`mnmdzad`) | **Character Designer & Sprite Artist.** Character concepts, sprite creation, and animation direction. Also contributed screens, HUD, and documentation. |
 
-## Asset credits
+## Art and asset credits
 
-Art by N3XUS - n3xus.dev. The N3XUS Starter license requires credit and restricts uploading the asset files to public repositories. Check the licenses and attribution requirements for the other artwork, fonts, and audio before distribution.
+- **Sprite creation assistance** — Google Gemini.
+- **Additional artwork** — [N3XUS](https://n3xus.dev/). The N3XUS Starter license requires credit and restricts uploading the asset files to public repositories.
+
+Check the licenses and attribution requirements for the other artwork, fonts, and audio before distribution.

@@ -1,6 +1,7 @@
 package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
+import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.Gdx;
@@ -20,10 +21,9 @@ public abstract class Living {
     protected int maxHealth;
     protected float width;
     protected float height;
-    protected float collisionWidth;
-    protected float collisionHeight;
     protected float hurtTimer = 0f;
     protected Rectangle bounds;
+    private final Vector2 knockbackVelocity = new Vector2();
     protected Direction currentDirection = Direction.DOWN;
     protected boolean isMoving = false;
     protected float stateTime = 0f;
@@ -42,11 +42,10 @@ public abstract class Living {
         this.speed = speed;
         this.health = maxHealth;
         this.maxHealth = maxHealth;
-        this.collisionWidth = width;
-        this.collisionHeight = height;
         this.width = width;
         this.height = height;
-        this.bounds = new Rectangle(position.x, position.y, width, height);
+        this.bounds = new Rectangle(0f, 0f, width * 0.6f, height * 0.35f);
+        updateBounds();
     }
 
     protected Animation<TextureRegion> loadDirectionalAnimation(String folderPath, String prefix, int frameCount, float frameDuration) {
@@ -228,7 +227,7 @@ public abstract class Living {
 
     protected void updateBounds() {
         if (bounds != null) {
-            bounds.setPosition(position.x, position.y);
+            bounds.setPosition(position.x + (width - bounds.width) / 2f, position.y);
         }
     }
 
@@ -252,16 +251,14 @@ public abstract class Living {
     public float getHeight() {
         return height;
     }
-    public float getCollisionWidth() {
-        return collisionWidth;
+    public float getCenterX() {
+        return bounds.x + bounds.width / 2f;
     }
-    public float getCollisionHeight() {
-        return collisionHeight;
+
+    public float getCenterY() {
+        return bounds.y + bounds.height / 2f;
     }
-    protected void setCollisionSize(float width, float height) {
-        this.collisionWidth = width;
-        this.collisionHeight = height;
-    }
+
     public void setSpeed(float speed) {
         this.speed = speed;
     }
@@ -285,6 +282,20 @@ public abstract class Living {
 
     public Rectangle getBounds() {
         return bounds;
+    }
+
+    public void applyKnockback(Vector2 source, float force) {
+        knockbackVelocity.set(position).sub(source).nor().scl(force);
+    }
+
+    protected void updateKnockback(float delta, CollisionManager collisions) {
+        if (knockbackVelocity.len2() <= 1f) {
+            return;
+        }
+        // Bound each step so a slow frame cannot skip a narrow wall.
+        float time = Math.min(delta, 1f / 30f);
+        collisions.move(this, knockbackVelocity.x * time, knockbackVelocity.y * time);
+        knockbackVelocity.scl((float) Math.exp(-12f * delta));
     }
 
     protected void updateCombatEffects(float delta) {

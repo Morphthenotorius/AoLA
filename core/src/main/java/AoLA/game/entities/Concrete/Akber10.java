@@ -14,6 +14,8 @@ import java.util.Random;
 public class Akber10 extends Player {
     private final Alien[] aliens = Alien.all();
     private final Map<String, Animation<TextureRegion>[]> animationCache = new HashMap<>();
+    private final Map<String, Animation<TextureRegion>[]> attackCache = new HashMap<>();
+    private Animation<TextureRegion>[] formAttacks;
     private final Random random = new Random();
     private Animation<TextureRegion>[] activation;
     private Animation<TextureRegion>[] formAnimations;
@@ -28,6 +30,11 @@ public class Akber10 extends Player {
             activation = createSheetAnimations(loadPixelSheet("akber10/activation.png"), false);
         }
     }
+    @Override
+    public boolean canAttack() {
+        return activationTime < 0f && super.canAttack();
+    }
+
     @Override public void update(float delta) {
         cooldown = Math.max(0f, cooldown - delta);
         if (activationTime >= 0f) {
@@ -47,6 +54,7 @@ public class Akber10 extends Player {
                         formAnimations = createSheetAnimations(loadPixelSheet(alien.getSpritePath()), false);
                         animationCache.put(alien.getSpritePath(), formAnimations);
                     }
+                    formAttacks = attackCache.computeIfAbsent(alien.getSpritePath(), this::loadAlienAttacks);
                     formTime = 15f;
                     stateTime = 0f;
                 } else {
@@ -57,15 +65,41 @@ public class Akber10 extends Player {
         }
         if (formAnimations != null) {
             formTime -= delta;
-            if (formTime <= 0f) { formAnimations = null; cooldown = 8f; }
+            if (formTime <= 0f) {
+                cancelAttack();
+                formAnimations = null;
+                formAttacks = null;
+                cooldown = 8f;
+            }
         } else if (cooldown <= 0f && Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+            cancelAttack();
             activationTime = 0f;
             isMoving = false;
             return;
         }
         super.update(delta);
     }
+    @Override
+    protected Animation<TextureRegion> selectAttack(int direction) {
+        return formAttacks == null ? super.selectAttack(direction) : formAttacks[direction];
+    }
+
+    @Override
+    protected boolean shouldAnimateIdle() {
+        return activationTime < 0f && super.shouldAnimateIdle();
+    }
+
+    @Override
+    public TextureRegion getHudPortrait() {
+        return formAnimations == null ? super.getHudPortrait() : formAnimations[0].getKeyFrame(0f, false);
+    }
+
+    public float getFormProgress() {
+        return formAnimations == null ? 0f : formTime / 15f;
+    }
+
     @Override protected TextureRegion getCurrentFrame() {
+        if (isAttacking()) return super.getCurrentFrame();
         int row;
         switch (currentDirection) {
             case LEFT: row = 1; break;

@@ -51,15 +51,13 @@ public class DoorArrow {
     /**
      * Draws the arrow near the player toward its target.
      * @param batch sprite batch used for drawing
-     * @param playerPosition player position in world coordinates
-     * @param playerHalfSize offset from player position to its center
+     * @param centerX player hitbox center x in world coordinates
+     * @param centerY player hitbox center y in world coordinates
      */
-    public void render(SpriteBatch batch, Vector2 playerPosition, float playerHalfSize) {
+    public void render(SpriteBatch batch, float centerX, float centerY) {
         if (!hasTarget) {
             return;
         }
-        float centerX = playerPosition.x + playerHalfSize;
-        float centerY = playerPosition.y + playerHalfSize;
         direction.set(target.x - centerX, target.y - centerY);
         if (direction.len() < HIDE_DISTANCE) {
             return;

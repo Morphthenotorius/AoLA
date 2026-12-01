@@ -1,5 +1,6 @@
 package AoLA.game.rules;
 
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -15,6 +16,10 @@ public class GameRules {
     public boolean isDoorUnlocked(int keyId) {
         return collectedKeyIds.contains(keyId);
     }
+    public Set<Integer> getCollectedKeyIds() {
+        return Collections.unmodifiableSet(collectedKeyIds);
+    }
+
     public int getCollectedKeyCount() {
         return collectedKeyIds.size();
     }

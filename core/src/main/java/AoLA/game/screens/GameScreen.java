@@ -4,6 +4,7 @@ import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
 import AoLA.game.Trap;
+import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Enemies.Ghost;
 import AoLA.game.entities.Concrete.Enemies.Goblin;
@@ -33,8 +34,6 @@ import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
-import com.badlogic.gdx.utils.viewport.FitViewport;
-import com.badlogic.gdx.utils.viewport.Viewport;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -46,7 +45,6 @@ public class GameScreen implements Screen {
 
     private List<Enemy> enemies;
 
-    private static final float PLAYER_HALF_SIZE = 32f;
     private static final float EXIT_REACH_DISTANCE = 48f;
 
     private final Main game;
@@ -57,8 +55,11 @@ public class GameScreen implements Screen {
     private GameRules gameRules;
     private CollisionManager collisionManager;
 
+    private static final int VIEW_WIDTH = 1280;
+    private static final int VIEW_HEIGHT = 720;
+    private final OrthographicCamera hudCamera = new OrthographicCamera();
     private OrthographicCamera camera;
-    private Viewport viewport;
+    private CameraShake cameraShake = new CameraShake();
 
     private HUD hud;
     private DoorArrow doorArrow;
@@ -136,7 +137,7 @@ public class GameScreen implements Screen {
         );
     }
 
-    private void startNewGame() {
+    private void startGame() {
 
         if (player != null) {
             player.dispose();
@@ -162,13 +163,18 @@ public class GameScreen implements Screen {
 
         maze = new MazeMap(game.batch, mapPath);
         gameRules = new GameRules();
+        game.saves.loadKeys(mapPath, gameRules);
 
         collisionManager = new CollisionManager(
             maze,
             gameRules,
-            () -> game.soundManager.playKeySound()
+            () -> {
+                game.saves.saveKeys(mapPath, gameRules);
+                game.soundManager.playKeySound();
+            }
         );
 
+        collisionManager.restoreCollectedKeys();
         game.soundManager.playGameMusic();
 
         doorArrow = new DoorArrow();
@@ -181,8 +187,8 @@ public class GameScreen implements Screen {
         player = game.selectedAlienPath != null
             ? new AoLA.game.entities.Concrete.AlienTestPlayer(spawn.x, spawn.y, collisionManager, game.selectedAlienPath)
             : game.akber10Selected
-                ? new AoLA.game.entities.Concrete.Akber10(spawn.x, spawn.y, collisionManager)
-                : new Player(spawn.x, spawn.y, collisionManager);
+            ? new AoLA.game.entities.Concrete.Akber10(spawn.x, spawn.y, collisionManager)
+            : new Player(spawn.x, spawn.y, collisionManager);
 
         camera.position.set(
             spawn.x,
@@ -190,12 +196,14 @@ public class GameScreen implements Screen {
             0
         );
 
-        hud = new HUD(game.menuFont);
+        hud = new HUD(game.menuFont, player, maze);
+        hud.setKeyCount(gameRules.getCollectedKeyCount());
 
         paused = false;
 
         // Enemy list
         enemies = new ArrayList<>();
+        cameraShake = new CameraShake();
 
         List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(
             Skeleton::new, Mummy::new, IronKnight::new, Bat::new,
@@ -237,13 +245,10 @@ public class GameScreen implements Screen {
 
             camera = new OrthographicCamera();
 
-            viewport = new FitViewport(
-                1280,
-                720,
-                camera
-            );
+            camera.setToOrtho(false, VIEW_WIDTH, VIEW_HEIGHT);
+            hudCamera.setToOrtho(false, VIEW_WIDTH, VIEW_HEIGHT);
 
-            startNewGame();
+            startGame();
         }
     }
 
@@ -251,10 +256,7 @@ public class GameScreen implements Screen {
         for (Trap trap : maze.getTraps()) {
             trap.update(delta);
             Rectangle bounds = trap.getBounds();
-            Vector2 position = player.getPosition();
-            if (trap.canDamage() && bounds.overlaps(new Rectangle(
-                position.x, position.y, player.getCollisionWidth(), player.getCollisionHeight()
-            ))) {
+            if (trap.canDamage() && bounds.overlaps(player.getBounds())) {
                 player.takeDamage(trap.getDamage());
                 trap.triggerCooldown(1f);
             }
@@ -269,14 +271,11 @@ public class GameScreen implements Screen {
 
         Vector2 exit = maze.getExitPosition();
 
-        float dx = player.getPosition().x
-            + PLAYER_HALF_SIZE - exit.x;
+        float dx = player.getCenterX() - exit.x;
 
-        float dy = player.getPosition().y
-            + PLAYER_HALF_SIZE - exit.y;
+        float dy = player.getCenterY() - exit.y;
 
-        return dx * dx + dy * dy
-            <= EXIT_REACH_DISTANCE * EXIT_REACH_DISTANCE;
+        return dx * dx + dy * dy <= EXIT_REACH_DISTANCE * EXIT_REACH_DISTANCE;
     }
 
     private void showWin() {
@@ -291,9 +290,7 @@ public class GameScreen implements Screen {
         game.soundManager.stopGameMusic();
         game.soundManager.playVictorySound();
 
-        game.setScreen(
-            new YouWin(game, score, mapPath)
-        );
+        game.setScreen(new YouWin(game, score, mapPath));
 
         dispose();
     }
@@ -304,6 +301,9 @@ public class GameScreen implements Screen {
 
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
+        int backBufferWidth = Gdx.graphics.getBackBufferWidth();
+        int backBufferHeight = Gdx.graphics.getBackBufferHeight();
+        if (width <= 0 || height <= 0 || backBufferWidth <= 0 || backBufferHeight <= 0) return;
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
 
@@ -323,6 +323,10 @@ public class GameScreen implements Screen {
             int healthBefore = player.getHealth();
 
             player.update(delta);
+            boolean attackPressed = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+            if (player.handleAttackInput(attackPressed, delta, enemies)) {
+                cameraShake.shake(2f, 0.12f);
+            }
             updateTraps(delta);
 
             int collectedCoins =
@@ -333,18 +337,12 @@ public class GameScreen implements Screen {
                 game.soundManager.playCoinSound();
             }
 
-            // Update all enemies
-            java.util.Iterator<Enemy> enemyIterator = enemies.iterator();
-            while (enemyIterator.hasNext()) {
-                Enemy enemy = enemyIterator.next();
+            for (Enemy enemy : enemies) {
                 enemy.update(delta);
-                if (!enemy.isAlive() && !enemy.isReactingToDamage()) {
-                    enemyIterator.remove();
-                    enemy.dispose();
-                }
             }
 
             if (player.getHealth() < healthBefore) {
+                cameraShake.shake(3f, 0.15f);
                 game.soundManager.playDamageSound();
             }
 
@@ -382,7 +380,7 @@ public class GameScreen implements Screen {
                 player.getHealth()
             );
 
-            hud.getKeyIndicator().setKeyCount(
+            hud.setKeyCount(
                 gameRules.getCollectedKeyCount()
             );
 
@@ -410,14 +408,35 @@ public class GameScreen implements Screen {
             }
         }
 
-        viewport.apply();
+        applyPlayfieldViewport(backBufferWidth, backBufferHeight);
+        renderWorld(paused ? 0f : delta);
+        renderHud();
+        Gdx.gl.glViewport(0, 0, backBufferWidth, backBufferHeight);
+        game.batch.setProjectionMatrix(game.camera.combined);
+        game.shapeRenderer.setProjectionMatrix(game.camera.combined);
 
+        if (paused) {
+            drawPauseMenu(width, height, pauseTop);
+        }
+    }
+
+    static void applyPlayfieldViewport(int width, int height) {
+        float scale = Math.min((float) width / VIEW_WIDTH, (float) height / VIEW_HEIGHT);
+        int viewWidth = Math.min(width, Math.max(1, Math.round(VIEW_WIDTH * scale)));
+        int viewHeight = Math.min(height, Math.max(1, Math.round(VIEW_HEIGHT * scale)));
+        Gdx.gl.glViewport((width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
+    }
+
+    private void renderWorld(float shakeDelta) {
         camera.position.set(
-            player.getPosition().x + PLAYER_HALF_SIZE,
-            player.getPosition().y + PLAYER_HALF_SIZE,
+            player.getCenterX(),
+            player.getCenterY(),
             0f
         );
 
+        if (shakeDelta > 0f) {
+            cameraShake.apply(camera, shakeDelta);
+        }
         camera.update();
 
         ScreenUtils.clear(
@@ -446,8 +465,8 @@ public class GameScreen implements Screen {
 
         doorArrow.render(
             game.batch,
-            player.getPosition(),
-            PLAYER_HALF_SIZE
+            player.getCenterX(),
+            player.getCenterY()
         );
 
         game.batch.end();
@@ -456,8 +475,11 @@ public class GameScreen implements Screen {
             drawFog();
         }
 
+    }
+
+    private void renderHud() {
         game.batch.setProjectionMatrix(
-            game.camera.combined
+            hudCamera.combined
         );
 
         game.batch.begin();
@@ -466,25 +488,18 @@ public class GameScreen implements Screen {
             game.batch,
             0,
             0,
-            width,
-            height
+            VIEW_WIDTH,
+            VIEW_HEIGHT
         );
 
         game.batch.end();
 
-        if (paused) {
-            drawPauseMenu(
-                width,
-                height,
-                pauseTop
-            );
-        }
     }
 
     /** Covers the world outside the player's visible radius. */
     private void drawFog() {
-        float centerX = player.getPosition().x + player.getWidth() / 2f;
-        float centerY = player.getPosition().y + player.getHeight() / 2f;
+        float centerX = player.getCenterX();
+        float centerY = player.getCenterY();
         float radius = 220f;
         float outerRadius = (camera.viewportWidth + camera.viewportHeight) * camera.zoom * 2f;
         game.shapeRenderer.setProjectionMatrix(camera.combined);
@@ -526,7 +541,8 @@ public class GameScreen implements Screen {
 
         } else if (restartButton.isClicked()) {
 
-            startNewGame();
+            game.saves.clear(mapPath);
+            startGame();
 
         } else if (leaderboardButton.isClicked()) {
 
@@ -651,18 +667,7 @@ public class GameScreen implements Screen {
     @Override
     public void resize(int width, int height) {
 
-        if (viewport != null) {
-            viewport.update(
-                width,
-                height,
-                true
-            );
-        }
-
-        game.resizeCamera(
-            width,
-            height
-        );
+        game.resizeCamera(width, height);
     }
 
     /** {@inheritDoc} */

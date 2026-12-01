@@ -1,5 +1,5 @@
 
-    package AoLA.game.entities.Abstract;
+package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.EnemyState;
 import AoLA.game.entities.Concrete.Player;
@@ -14,6 +14,7 @@ import com.badlogic.gdx.math.Vector2;
 
 public abstract class Enemy extends Living {
 
+    private static final float PLAYER_KNOCKBACK = 420f;
     private EnemyState currentState = EnemyState.PATROL;
 
     private final Player target;
@@ -33,10 +34,11 @@ public abstract class Enemy extends Living {
     protected float attackCooldown;
     protected float attackTimer;
 
-    // Attack animations for Bat and Goblin
     private boolean hasAttackAnimations = false;
     private boolean attackDamageApplied = false;
-    private final int attackHitFrame = 3;
+    private static final int ATTACK_HIT_FRAME = 3;
+    private static final float STUN_DURATION = 5f;
+    private float stunTimer;
     private Animation<TextureRegion>[][] mummyAttacks;
     private int mummyAttackIndex;
     private Animation<TextureRegion>[] hurtAnimations;
@@ -107,7 +109,6 @@ public abstract class Enemy extends Living {
                 initDirectionalAnimations("enemy_asset/" + enemyName, 6, 0.12f);
             }
 
-            // These monsters include directional hurt frames in their sprite packs.
             if ("bat".equalsIgnoreCase(enemyName) || "goblin".equalsIgnoreCase(enemyName)
                 || "skeleton".equalsIgnoreCase(enemyName) || "zombie".equalsIgnoreCase(enemyName)
                 || "ghost".equalsIgnoreCase(enemyName)) {
@@ -121,8 +122,6 @@ public abstract class Enemy extends Living {
                 }
                 hurtAnimations = reactions;
             }
-
-            // Load attack animations for enemies with complete attack sprite sets.
             if ("bat".equalsIgnoreCase(enemyName)
                 || "goblin".equalsIgnoreCase(enemyName)
                 || "skeleton".equalsIgnoreCase(enemyName)
@@ -221,6 +220,14 @@ public abstract class Enemy extends Living {
     public void update(float delta) {
 
         updateCombatEffects(delta);
+        updateKnockback(delta, collisionManager);
+        if (isStunned()) {
+            stunTimer = Math.max(0f, stunTimer - delta);
+            if (!isStunned()) {
+                health = maxHealth;
+            }
+            return;
+        }
         if (hurtTimer > 0f) {
             stopAnimation();
             return;
@@ -231,8 +238,6 @@ public abstract class Enemy extends Living {
             stopAnimation();
             return;
         }
-
-        // Do not move while attack animation is playing.
         if (attackAnimationPlaying) {
             stopAnimation();
             return;
@@ -243,9 +248,6 @@ public abstract class Enemy extends Living {
         executeState(delta);
     }
 
-    /**
-     * Loads the Mummy attack variants for all four directions.
-     */
     @SuppressWarnings("unchecked")
     protected void initMummyAttacks() {
         String[] directions = {"down", "left", "right", "up"};
@@ -260,10 +262,6 @@ public abstract class Enemy extends Living {
         hasAttackAnimations = true;
     }
 
-    /**
-     * Loads four directional hurt reactions from a sprite sheet.
-     * @param path asset path of the hurt sheet
-     */
     protected void initHurtSheet(String path) {
         hurtAnimations = createSheetAnimations(loadPixelSheet(path), false);
         for (Animation<TextureRegion> animation : hurtAnimations) {
@@ -271,17 +269,27 @@ public abstract class Enemy extends Living {
         }
     }
 
+    public boolean isStunned() {
+        return stunTimer > 0f;
+    }
+
     @Override
     public void takeDamage(int damage) {
+        if (isStunned()) {
+            return;
+        }
         int oldHealth = health;
         super.takeDamage(damage);
         if (health < oldHealth) {
             hurtTimer = 0.5f;
             attackAnimationPlaying = false;
+            if (!isAlive()) {
+                stunTimer = STUN_DURATION;
+                stopAnimation();
+            }
         }
     }
 
-    /** Returns whether a damage reaction is still visible. */
     public boolean isReactingToDamage() {
         return hurtTimer > 0f;
     }
@@ -317,11 +325,10 @@ public abstract class Enemy extends Living {
             attackAnimationTime = 0f;
             return;
         }
-
-        // Apply damage only once at the hit frame.
+        Object[] frames = animation.getKeyFrames();
+        int hitFrame = Math.min(ATTACK_HIT_FRAME, frames.length - 1);
         if (!attackDamageApplied
-            && animation.getKeyFrameIndex(attackAnimationTime)
-            >= attackHitFrame) {
+            && animation.getKeyFrameIndex(attackAnimationTime) >= hitFrame) {
 
             attackDamageApplied = true;
 
@@ -333,7 +340,7 @@ public abstract class Enemy extends Living {
                     || collisionManager.hasLineOfSight(this, target);
 
             if (target.isAlive() && targetInRange && canHitTarget) {
-                target.takeDamage(attackDamage);
+                hitTarget();
             }
         }
 
@@ -387,6 +394,13 @@ public abstract class Enemy extends Living {
 
     @Override
     public void render(SpriteBatch batch) {
+        if (isStunned() && hurtTimer <= 0f) {
+            float previousColor = batch.getPackedColor();
+            batch.setColor(0.55f, 0.75f, 1f, 0.8f);
+            drawFrame(batch, getCurrentFrame());
+            batch.setPackedColor(previousColor);
+            return;
+        }
         if (hurtTimer > 0f && hurtAnimations == null) {
             float elapsed = 0.5f - hurtTimer;
             float shake = com.badlogic.gdx.math.MathUtils.sin(elapsed * 30f) * 3f;
@@ -487,19 +501,18 @@ public abstract class Enemy extends Living {
 
     private void patrol(float delta) {
 
-        if (pointA.dst2(pointB) < 25f) {
-            stopAnimation();
-            return;
-        }
-
-        if (position.dst(currentPatrolTarget) < 5f) {
-            switchPatrolTarget();
+        boolean singlePoint = pointA.dst2(pointB) < 25f;
+        Vector2 destination = singlePoint ? pointA : currentPatrolTarget;
+        if (position.dst2(destination) < 25f) {
+            if (!singlePoint) {
+                switchPatrolTarget();
+            }
             stopAnimation();
             return;
         }
 
         moveTowards(
-            currentPatrolTarget,
+            destination,
             speed * 0.7f,
             delta
         );
@@ -538,20 +551,12 @@ public abstract class Enemy extends Living {
             return;
         }
 
-        direction.nor();
-
-        Vector2 oldPosition = new Vector2(position);
-
-        collisionManager.move(
-            this,
-            direction.x * moveSpeed * delta,
-            direction.y * moveSpeed * delta
-        );
+        float distance = direction.len();
+        direction.scl(1f / distance);
+        float step = Math.min(moveSpeed * delta, distance);
+        boolean actuallyMoved = collisionManager.move(this, direction.x * step, direction.y * step);
 
         updateFacingDirection(direction);
-
-        boolean actuallyMoved =
-            position.dst2(oldPosition) > 0.001f;
 
         if (actuallyMoved) {
 
@@ -562,6 +567,11 @@ public abstract class Enemy extends Living {
 
             stopAnimation();
         }
+    }
+
+    private void hitTarget() {
+        target.takeDamage(attackDamage);
+        target.applyKnockback(position, PLAYER_KNOCKBACK);
     }
 
     private void attack() {
@@ -587,20 +597,14 @@ public abstract class Enemy extends Living {
             if (hasAttackAnimations) {
                 startAttackAnimation();
             } else {
-                // Legacy enemies without attack animations.
-                target.takeDamage(attackDamage);
+                hitTarget();
             }
 
             attackTimer = attackCooldown;
         }
     }
 
-    protected void initCombatSpecs(
-        float detectionRadius,
-        float loseSightRadius,
-        float attackRange,
-        float attackCooldown
-    ) {
+    protected void initCombatSpecs(float detectionRadius, float loseSightRadius, float attackRange, float attackCooldown) {
 
         this.detectionRadius = detectionRadius;
         this.loseSightRadius = loseSightRadius;
