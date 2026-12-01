@@ -42,6 +42,7 @@ public class GameOverScreen implements Screen {
         float scale = MenuButton.scaleFor(width, height);
         float top = MenuButton.layoutColumn(buttons, width, height);
         if (playAgainButton.isClicked()) {
+            game.saves.clear(mapPath);
             game.setScreen(new GameScreen(game, mapPath));
             return;
         }

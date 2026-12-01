@@ -8,6 +8,7 @@ import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.objects.TextureMapObject;
+import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
@@ -35,11 +36,11 @@ public class CollisionManager {
         return position.x != startX || position.y != startY;
     }
     public boolean hasLineOfSight(Living first, Living second) {
-        float startX = first.getPosition().x + first.getWidth() / 2f;
-        float startY = first.getPosition().y + first.getHeight() / 2f;
+        float startX = first.getCenterX();
+        float startY = first.getCenterY();
 
-        float endX = second.getPosition().x + second.getWidth() / 2f;
-        float endY = second.getPosition().y + second.getHeight() / 2f;
+        float endX = second.getCenterX();
+        float endY = second.getCenterY();
 
         int startCol = maze.worldToCol(startX);
         int startRow = maze.worldToRow(startY);
@@ -58,9 +59,37 @@ public class CollisionManager {
         }
         return true;
     }
+    public boolean canReachWithAttack(Living attacker, Living target) {
+        if (!hasLineOfSight(attacker, target)) {
+            return false;
+        }
+        MapLayer doors = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
+        Vector2 start = attacker.getBounds().getCenter(new Vector2());
+        Vector2 end = target.getBounds().getCenter(new Vector2());
+        for (MapObject door : doors.getObjects()) {
+            Integer keyId = door.getProperties().get("keyId", Integer.class);
+            if (keyId != null && !gameRules.isDoorUnlocked(keyId)
+                && door instanceof RectangleMapObject
+                && Intersector.intersectSegmentRectangle(start, end, ((RectangleMapObject) door).getRectangle())) {
+                return false;
+            }
+        }
+        return true;
+    }
+    public void restoreCollectedKeys() {
+        MapLayer layer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
+        for (MapObject key : layer.getObjects()) {
+            Integer id = key.getProperties().get("keyId", Integer.class);
+            if (id != null && key instanceof TextureMapObject && gameRules.isDoorUnlocked(id)) {
+                key.setVisible(false);
+            }
+        }
+        openUnlockedDoors();
+    }
+
     public void collectKeys(Living character) {
         MapLayer keysLayer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
-        Rectangle characterBounds = new Rectangle(character.getPosition().x, character.getPosition().y, character.getWidth(), character.getHeight());
+        Rectangle characterBounds = character.getBounds();
         for (MapObject key : keysLayer.getObjects()) {
             Integer keyId = key.getProperties().get("keyId", Integer.class);
             if (keyId == null || !key.isVisible() || !(key instanceof TextureMapObject)) {
@@ -79,12 +108,7 @@ public class CollisionManager {
     }
     public int collectCoins(Living character) {
         MapLayer coinsLayer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
-        Rectangle characterBounds = new Rectangle(
-            character.getPosition().x,
-            character.getPosition().y,
-            character.getWidth(),
-            character.getHeight()
-        );
+        Rectangle characterBounds = character.getBounds();
 
         int collectedCoins = 0;
         for (MapObject coin : coinsLayer.getObjects()) {
@@ -113,10 +137,12 @@ public class CollisionManager {
         }
     }
     private boolean canStandAt(Living character, float x, float y) {
-        int firstColumn = maze.worldToCol(x + CORNER_PADDING);
-        int lastColumn = maze.worldToCol(x + character.getCollisionWidth() - CORNER_PADDING);
+        Rectangle feet = character.getBounds();
+        float left = x + (character.getWidth() - feet.width) / 2f;
+        int firstColumn = maze.worldToCol(left + CORNER_PADDING);
+        int lastColumn = maze.worldToCol(left + feet.width - CORNER_PADDING);
         int firstRow = maze.worldToRow(y + CORNER_PADDING);
-        int lastRow = maze.worldToRow(y + character.getCollisionHeight() - CORNER_PADDING);
+        int lastRow = maze.worldToRow(y + feet.height - CORNER_PADDING);
         for (int column = firstColumn; column <= lastColumn; column++) {
             for (int row = firstRow; row <= lastRow; row++) {
                 if (maze.isWallTile(column, row)) {
@@ -124,12 +150,11 @@ public class CollisionManager {
                 }
             }
         }
-        return !overlapsLockedDoor(character, x, y);
+        return !overlapsLockedDoor(left, y, feet.width, feet.height);
     }
-    private boolean overlapsLockedDoor(Living character, float x, float y) {
+    private boolean overlapsLockedDoor(float x, float y, float width, float height) {
         MapLayer doorsLayer = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
-        Rectangle characterBounds = new Rectangle(x, y, character.getCollisionWidth(), character.getCollisionHeight()
-        );
+        Rectangle characterBounds = new Rectangle(x, y, width, height);
         for (MapObject door : doorsLayer.getObjects()) {
             Integer keyId = door.getProperties().get("keyId", Integer.class);
             if (keyId == null || gameRules.isDoorUnlocked(keyId) || !(door instanceof RectangleMapObject)) {

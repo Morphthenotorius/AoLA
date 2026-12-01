@@ -1,4 +1,6 @@
 package AoLA.game;
+
+import AoLA.game.rules.SaveManager;
 import AoLA.game.graphics.SoundManager;
 import AoLA.game.screens.MenuScreen;
 import AoLA.game.screens.GameScreen;
@@ -39,6 +41,9 @@ public class Main extends Game {
     private Preferences preferences;
     private int bestScore;
     private Preferences settings;
+    public SaveManager saves;
+    private int windowWidth = 1280;
+    private int windowHeight = 720;
     private boolean fogEnabled;
 
     public SoundManager soundManager;
@@ -86,12 +91,14 @@ public class Main extends Game {
         viewport = new FitViewport(WORLD_W, WORLD_H, camera);
         soundManager = new SoundManager();
         settings = Gdx.app.getPreferences("AoLASettings");
+        saves = new SaveManager(Gdx.app.getPreferences("AoLASaves"));
         soundManager.setMusicEnabled(settings.getBoolean("music", true));
         soundManager.setEffectsEnabled(settings.getBoolean("effects", true));
         fogEnabled = settings.getBoolean("fog", false);
         setScreen(new MenuScreen(this));
     }
     public void resizeCamera(int width, int height) {
+        if (width <= 0 || height <= 0) return;
         camera.setToOrtho(false, width, height);
         camera.update();
         batch.setProjectionMatrix(camera.combined);
@@ -139,8 +146,10 @@ public class Main extends Game {
     public void render() {
         if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
             if (Gdx.graphics.isFullscreen()) {
-                Gdx.graphics.setWindowedMode((int) WORLD_W, (int) WORLD_H);
+                Gdx.graphics.setWindowedMode(windowWidth, windowHeight);
             } else {
+                windowWidth = Gdx.graphics.getWidth();
+                windowHeight = Gdx.graphics.getHeight();
                 Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
             }
         }

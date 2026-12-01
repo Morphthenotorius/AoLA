@@ -87,6 +87,7 @@ public class LevelSelectScreen extends ScreenAdapter {
             game.setScreen(previousScreen);
             return;
         }
+        play.setText(maps.length > 0 && game.saves.hasProgress(maps[selected].path()) ? "Continue" : "Play");
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
         String title = maps.length == 0 ? "No maps found" : maps[selected].nameWithoutExtension();

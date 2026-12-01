@@ -30,7 +30,6 @@ public class Zombie extends Enemy {
             true
         );
 
-        setCollisionSize(24f, 28f);
 
         initCombatSpecs(
             250f,

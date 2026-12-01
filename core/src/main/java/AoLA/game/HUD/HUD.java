@@ -1,118 +1,128 @@
 package AoLA.game.HUD;
 
+import AoLA.game.entities.Concrete.Akber10;
+import AoLA.game.entities.Concrete.Player;
+import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.maps.MapLayer;
+import com.badlogic.gdx.maps.MapObject;
+import com.badlogic.gdx.maps.objects.TextureMapObject;
 import com.badlogic.gdx.math.Rectangle;
+import java.util.HashSet;
+import java.util.Set;
 
-/** Draws and updates the gameplay heads-up display. */
 public class HUD {
-    private final HealthBar healthBar;
-    private final KeyIndicator keyIndicator;
+    private static final Color PANEL = new Color(0.055f, 0.07f, 0.11f, 0.95f);
+    private static final Color BORDER = new Color(0.28f, 0.35f, 0.48f, 1f);
+    private static final Color MUTED = new Color(0.66f, 0.73f, 0.84f, 1f);
+    private static final Color ACTIVE = new Color(0.41f, 0.95f, 0.76f, 1f);
+
+    private final Texture pixel;
+    private final Player player;
     private final BitmapFont font;
-    private final GlyphLayout glyph = new GlyphLayout();
+    private final HealthBar healthBar = new HealthBar();
     private final CoinCounter coinCounter;
     private final GameTimer timer;
     private final Rectangle bar = new Rectangle();
-    /**
-     * Creates the HUD components using the shared font.
-     * @param font shared font used to draw text
-     */
-    public HUD(BitmapFont font) {
+    private final Color previousFontColor = new Color();
+    private final int totalKeys;
+    private TextureRegion keyIcon;
+    private int keyCount;
+
+    public HUD(BitmapFont font, Player player, MazeMap maze) {
         this.font = font;
-        healthBar = new HealthBar();
-        keyIndicator = new KeyIndicator();
+        this.player = player;
         coinCounter = new CoinCounter(font);
         timer = new GameTimer(font);
+        Pixmap image = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
+        image.setColor(Color.WHITE);
+        image.fill();
+        pixel = new Texture(image);
+        image.dispose();
+
+        Set<Integer> ids = new HashSet<>();
+        MapLayer keys = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
+        if (keys != null) {
+            for (MapObject object : keys.getObjects()) {
+                Integer id = object.getProperties().get("keyId", Integer.class);
+                if (id != null && object instanceof TextureMapObject) {
+                    ids.add(id);
+                    if (keyIcon == null) keyIcon = ((TextureMapObject) object).getTextureRegion();
+                }
+            }
+        }
+        totalKeys = ids.size();
     }
-    /**
-     * Updates health animation and the gameplay timer.
-     * @param delta elapsed time in seconds
-     */
+
     public void update(float delta) {
         healthBar.update(delta);
         timer.update(delta);
     }
-    /**
-     * Draws the health, keys, coins, and timer.
-     * @param batch sprite batch used for drawing
-     * @param x horizontal position
-     * @param y vertical position
-     * @param width available width
-     * @param height available height
-     */
+
     public void render(SpriteBatch batch, float x, float y, float width, float height) {
-        float s = KeyIndicator.SCALE;
-        float fx = 20;
-        float fy = height - 20 - KeyIndicator.FRAME_H * s;
-        float oldScaleX = font.getData().scaleX;
-        float oldScaleY = font.getData().scaleY;
-        float health = healthBar.getHealth();
-        keyIndicator.getBarRect(fx, fy, health, bar);
+        float top = y + height - 18f;
+        float left = x + 18f;
+        float right = x + width - 230f;
+        float previousScaleX = font.getData().scaleX;
+        float previousScaleY = font.getData().scaleY;
+        previousFontColor.set(font.getColor());
+
+        panel(batch, left, top - 104f, 300f, 104f);
+        panel(batch, right, top - 92f, 212f, 92f);
+
+        float progress = player instanceof Akber10 ? ((Akber10) player).getFormProgress() : 0f;
+        fill(batch, progress > 0f ? ACTIVE : BORDER, left + 12f, top - 84f, 70f, 70f);
+        fill(batch, PANEL, left + 14f, top - 82f, 66f, 66f);
+        batch.setColor(Color.WHITE);
+        batch.draw(player.getHudPortrait(), left + 16f, top - 80f, 62f, 62f);
+        if (progress > 0f) {
+            fill(batch, ACTIVE, left + 12f, top - 92f, 70f * progress, 4f);
+        }
+
+        font.getData().setScale(0.54f);
+        font.setColor(MUTED);
+        font.draw(batch, "HP  " + Math.round(healthBar.getHealth()) + "%", left + 96f, top - 18f);
+        bar.set(left + 96f, top - 52f, 190f, 12f);
         healthBar.render(batch, bar);
-        keyIndicator.render(batch, fx, fy, health);
-        String text = Math.round(health) + "%";
-        font.getData().setScale(
-            oldScaleX * 1.0f,
-            oldScaleY * 1.0f
-        );
-        glyph.setText(font, text);
+
+        if (keyIcon != null) {
+            batch.draw(keyIcon, left + 94f, top - 88f, 26f, 26f);
+        }
+        font.setColor(keyCount > 0 ? ACTIVE : MUTED);
+        font.draw(batch, "Keys " + keyCount + "/" + totalKeys, left + 124f, top - 65f);
+
         font.setColor(Color.WHITE);
-        font.draw(batch, text,
-            bar.x + (bar.width - glyph.width) / 2f,
-            bar.y + (bar.height + glyph.height) / 2f);
-        font.getData().setScale(oldScaleX, oldScaleY);
-        float coinWidth = 32;
-        float coinHeight = 32;
-        font.getData().setScale(0.85f);
-        glyph.setText(font, "00:00");
-        float timeTextW = glyph.width;
-        font.getData().setScale(oldScaleX, oldScaleY);
-        float coinX = width - 20f - (coinWidth + 10f + timeTextW);
-        float coinY = fy + (KeyIndicator.FRAME_H * s - coinHeight) / 2f;
-        coinCounter.render(batch, coinX, coinY, coinWidth, coinHeight);
-        float timerIconH = 40f;
-        float timerIconW = timerIconH * GameTimer.iconAspect();
-        float timerX = coinX + (coinWidth - timerIconW) / 2f;
-        float timerY = coinY - 10f - timerIconH;
-        timer.render(batch, timerX, timerY, timerIconH, coinX + coinWidth + 10f);
-        font.getData().setScale(oldScaleX, oldScaleY);
+        coinCounter.render(batch, right + 16f, top - 39f, 24f, 24f);
+        timer.render(batch, right + 21f, top - 77f, 26f, right + 50f);
+        font.getData().setScale(previousScaleX, previousScaleY);
+        font.setColor(previousFontColor);
+        batch.setColor(Color.WHITE);
     }
-    /**
-     * Increments the coin count.
-     */
+
+    private void panel(SpriteBatch batch, float x, float y, float w, float h) {
+        fill(batch, BORDER, x, y, w, h);
+        fill(batch, PANEL, x + 2f, y + 2f, w - 4f, h - 4f);
+    }
+
+    private void fill(SpriteBatch batch, Color color, float x, float y, float w, float h) {
+        batch.setColor(color);
+        batch.draw(pixel, x, y, w, h);
+        batch.setColor(Color.WHITE);
+    }
+
     public void addCoin() { coinCounter.addCoin(); }
-    /**
-     * Updates the displayed key count.
-     * @param count number of collected keys
-     */
-    public void setKeyCount(int count) { keyIndicator.setKeyCount(count); }
-    /**
-     * Returns the current coin score.
-     * @return current coin score
-     */
+    public void setKeyCount(int count) { keyCount = count; }
     public int getScore() { return coinCounter.getScore(); }
-    /**
-     * Returns the gameplay timer.
-     * @return gameplay timer
-     */
     public GameTimer getTimer() { return timer; }
-    /**
-     * Returns the health bar.
-     * @return health bar
-     */
     public HealthBar getHealthBar() { return healthBar; }
-    /**
-     * Returns the key indicator.
-     * @return key indicator
-     */
-    public KeyIndicator getKeyIndicator() { return keyIndicator; }
-    /**
-     * Disposes the HUD textures.
-     */
+
     public void dispose() {
-        keyIndicator.dispose();
+        pixel.dispose();
         healthBar.dispose();
         coinCounter.dispose();
         timer.dispose();
