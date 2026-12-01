@@ -4,12 +4,14 @@ import AoLA.game.Enums.Direction;
 import AoLA.game.Enums.EnemyState;
 import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Concrete.Player;
+import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.math.Vector2;
 
 public abstract class Enemy extends Living {
     private EnemyState currentState = EnemyState.PATROL;
     private Player target;
-
+    private float stunTimer = 0f;
+    private float stunDuration = 5f;
     //Patrol points
     private Vector2 pointA;
     private Vector2 pointB;
@@ -24,8 +26,8 @@ public abstract class Enemy extends Living {
     protected float attackTimer;
 
     public Enemy(float startX, float startY, float endX, float endY,
-                 float speed, int maxHealth, int attackDamage, String enemyName, Player target,float width,float height) {
-        super(new Vector2(startX, startY), speed, maxHealth,width,height);
+                 float speed, int maxHealth, int attackDamage, String enemyName, Player target, float width, float height, CollisionManager collisionManager) {
+        super(new Vector2(startX, startY), speed, maxHealth,width,height,collisionManager);
 
         this.target = target;
         this.attackDamage = attackDamage;
@@ -48,6 +50,16 @@ public abstract class Enemy extends Living {
     @Override
     public void update(float delta) {
         updateCombatEffects(delta);
+
+        if(isStunned()){
+            stunTimer -= delta;
+            if(stunTimer <= 0f){
+                stunTimer = 0f;
+                health = maxHealth;
+            }
+            return;
+        }
+
         if(!canAct()){
             return;
         }
@@ -76,13 +88,30 @@ public abstract class Enemy extends Living {
 
     private void updateState() {
         float distance = position.dst(target.getPosition());
+        boolean seeTarget = canSee(target);
 
-        if (distance <= attackRange) {
+        if (seeTarget && distance <= attackRange) {
             currentState = EnemyState.ATTACK;
-        } else if (distance <= detectionRadius || (currentState == EnemyState.ATTACK && distance <= loseSightRadius)) {
+        } else if (seeTarget && (distance <= detectionRadius || (currentState == EnemyState.ATTACK && distance <= loseSightRadius))) {
             currentState = EnemyState.CHASE;
-        } else if (distance > loseSightRadius) {
+        } else{
             currentState = EnemyState.PATROL;
+        }
+    }
+    public boolean isStunned(){
+        return stunTimer > 0f;
+    }
+    @Override
+    public void takeDamage(int damage){
+        if(isStunned()){
+            return;
+        }
+
+        super.takeDamage(damage);
+
+        if(!isAlive()){
+            stunTimer = stunDuration;
+            stopAnimation();
         }
     }
 
@@ -127,7 +156,7 @@ public abstract class Enemy extends Living {
         Vector2 directionToTarget = new Vector2(target.getPosition()).sub(position);
         updateFacingDirection(directionToTarget);
 
-        if(attackTimer <= 0f){
+        if(attackTimer <= 0f && canSee(target)){
             target.takeDamage(attackDamage);
             attackTimer = attackCooldown;
             target.applyKnockback(this.position,420f);

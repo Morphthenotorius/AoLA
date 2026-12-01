@@ -7,6 +7,7 @@ import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.objects.TextureMapObject;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
@@ -79,10 +80,15 @@ public class CollisionManager {
     }
 
     private boolean canStandAt(Living character, float x, float y) {
-        int firstColumn = maze.worldToCol(x + CORNER_PADDING);
-        int lastColumn = maze.worldToCol(x + character.getWidth() - CORNER_PADDING);
-        int firstRow = maze.worldToRow(y + CORNER_PADDING);
-        int lastRow = maze.worldToRow(y + character.getHeight() - CORNER_PADDING);
+        Rectangle hitbox = character.getBounds();
+        float offsetX = (character.getWidth() - hitbox.width) / 2f;
+        float hitboxX = x + offsetX;
+        float hitboxY = y;
+
+        int firstColumn = maze.worldToCol(hitboxX + CORNER_PADDING);
+        int lastColumn = maze.worldToCol(hitboxX + hitbox.width - CORNER_PADDING);
+        int firstRow = maze.worldToRow(hitboxY + CORNER_PADDING);
+        int lastRow = maze.worldToRow(hitboxY + hitbox.height - CORNER_PADDING);
 
         // Check every tile touched by the character, including tiles between its corners.
         for (int column = firstColumn; column <= lastColumn; column++) {
@@ -92,12 +98,13 @@ public class CollisionManager {
                 }
             }
         }
-        return !overlapsLockedDoor(character, x, y);
+        return !overlapsLockedDoor(character, hitboxX, hitboxY);
     }
 
-    private boolean overlapsLockedDoor(Living character, float x, float y) {
+    private boolean overlapsLockedDoor(Living character, float hitboxX, float hitboxY) {
         MapLayer doorsLayer = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
-        Rectangle characterBounds = new Rectangle(x, y, character.getWidth(), character.getHeight());
+        Rectangle hitbox = character.getBounds();
+        Rectangle characterBounds = new Rectangle(hitboxX, hitboxY, hitbox.width, hitbox.height);
 
         for (MapObject door : doorsLayer.getObjects()) {
             Integer keyId = door.getProperties().get("keyId", Integer.class);
@@ -112,5 +119,28 @@ public class CollisionManager {
             }
         }
         return false;
+    }
+
+    public boolean hasLineOfSight(Vector2 start, Vector2 end) {
+        float distance = start.dst(end);
+        if (distance == 0f) {
+            return true;
+        }
+
+        float step = 8f;
+        for (float d = 0f; d <= distance; d += step) {
+            float t = d / distance;
+            float checkX = MathUtils.lerp(start.x, end.x, t);
+            float checkY = MathUtils.lerp(start.y, end.y, t);
+
+            int col = maze.worldToCol(checkX);
+            int row = maze.worldToRow(checkY);
+
+            if (maze.isWallTile(col, row)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

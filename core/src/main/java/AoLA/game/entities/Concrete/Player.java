@@ -2,6 +2,7 @@ package AoLA.game.entities.Concrete;
 
 import AoLA.game.Enums.Direction;
 import AoLA.game.Utilities.AttackStats;
+import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.Attacker;
 import AoLA.game.entities.Abstract.Living;
 import AoLA.game.managers.CollisionManager;
@@ -9,7 +10,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import org.w3c.dom.css.Rect;
 
 
 import java.util.List;
@@ -17,14 +17,12 @@ import java.util.List;
 public class Player extends Living implements Attacker {
 
     private final Rectangle attackHitbox = new Rectangle();
-    private final AttackStats attackStats = new AttackStats(0.35f,8f,200f);
-    private final float attackRange = 45f;
-
-    private final CollisionManager collisionManager;
+    private final AttackStats attackStats = new AttackStats(0.35f,8f,500f);
+    private final float attackRange = 200f;
+    private List<? extends Living> targets;
 
     public Player(float x, float y, CollisionManager collisionManager) {
-        super(new Vector2(x, y), 250f, 100,55f,80f);
-        this.collisionManager = collisionManager;
+        super(new Vector2(x, y), 250f, 100,55f,80f,collisionManager);
 
         initAnimations(
             "akber.asset/akber.down",
@@ -36,17 +34,10 @@ public class Player extends Living implements Attacker {
         );
     }
 
-    @Override
-    public void updateKnockback(float delta){
-        if(knockbackVelocity.len2() > 1f){
-            collisionManager.move(this,knockbackVelocity.x * delta, knockbackVelocity.y * delta);
-            updateBounds();
-            knockbackVelocity.lerp(Vector2.Zero, 12f * delta);
-        }
-        else{
-            knockbackVelocity.setZero();
-        }
+    public void setTargets(List<? extends Living> targets){
+        this.targets = targets;
     }
+
     public void updateMovement(float delta){
         isMoving = false;
 
@@ -73,6 +64,7 @@ public class Player extends Living implements Attacker {
         switch(currentDirection){
             case RIGHT:
                 attackHitbox.set(bounds.x + bounds.width, bounds.y, attackRange, bounds.height);
+                break;
             case LEFT:
                 attackHitbox.set(bounds.x - attackRange, bounds.y, attackRange, bounds.height);
                 break;
@@ -90,8 +82,11 @@ public class Player extends Living implements Attacker {
         attackStats.update(delta);
         updateCombatEffects(delta);
         updateMovement(delta);
-        if (Gdx.input.isKeyJustPressed(Input.Keys.K)) {
-            takeDamage(10);
+
+        if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE) || Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)){
+            if(targets != null){
+                attack(targets);
+            }
         }
 
         if (isMoving) {
@@ -107,11 +102,33 @@ public class Player extends Living implements Attacker {
 
     @Override
     public boolean canAttack() {
-        return false;
+        return attackStats.isReady();
     }
 
     @Override
     public boolean attack(List<? extends Living> targets) {
-        return false;
+        if(!canAttack()){
+            return false;
+        }
+        attackStats.resetTimer();
+        updateAttackHitbox();
+        boolean hitAny = false;
+
+        for(Living target : targets){
+            if (target != null && target.isAlive() && target.getBounds().overlaps(attackHitbox)){
+                if(!canSee(target)){
+                    continue;
+                }
+
+                target.takeDamage((int)attackStats.getDamage());
+                target.applyKnockback(getPosition(), attackStats.getKnockbackForce());
+                hitAny = true;
+            }
+        }
+        if(hitAny){
+            CameraShake.shake(2f, 0.12f);
+        }
+
+        return hitAny;
     }
 }

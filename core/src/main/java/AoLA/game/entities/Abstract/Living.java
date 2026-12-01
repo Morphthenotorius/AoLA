@@ -2,6 +2,7 @@ package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
 import AoLA.game.Enums.EnemyState;
+import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -11,6 +12,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Array;
 
 public abstract class Living {
+    protected final CollisionManager collisionManager;
 
     protected Vector2 position;
     protected float speed;
@@ -31,14 +33,17 @@ public abstract class Living {
     protected Animation<TextureRegion> walkLeft;
     protected Animation<TextureRegion> walkRight;
 
-    protected Living(Vector2 position, float speed,int maxHealth, float width, float height) {
+    protected Living(Vector2 position, float speed,int maxHealth, float width, float height, CollisionManager collisionManager) {
+        float hitboxWidth = width * 0.6f;
+        float hitboxHeight = height * 0.35f;
         this.position = position;
         this.speed = speed;
         this.health = maxHealth;
         this.maxHealth = maxHealth;
         this.width = width;
         this.height = height;
-        this.bounds = new Rectangle(position.x,position.y,width,height);
+        this.bounds = new Rectangle(position.x + (width - hitboxWidth) / 2f,position.y,hitboxWidth,hitboxHeight);
+        this.collisionManager = collisionManager;
 
     }
 
@@ -104,7 +109,7 @@ public abstract class Living {
 
     protected void updateBounds(){
         if(bounds != null){
-            bounds.setPosition(position.x,position.y);
+            bounds.setPosition(position.x + (width - bounds.width) / 2f, position.y);
         }
     }
 
@@ -169,8 +174,8 @@ public abstract class Living {
 
     protected void updateKnockback(float delta){
         if(knockbackVelocity.len2() > 1f){
-            position.x += knockbackVelocity.x * delta;
-            position.y += knockbackVelocity.y * delta;
+            collisionManager.move(this,knockbackVelocity.x * delta, 0f);
+            collisionManager.move(this,0f,knockbackVelocity.y * delta);
             updateBounds();
 
             knockbackVelocity.lerp(Vector2.Zero, 12f*delta);
@@ -195,13 +200,26 @@ public abstract class Living {
 
     protected void moveTowards(Vector2 destination, float moveSpeed, float delta) {
         Vector2 direction = new Vector2(destination).sub(position).nor();
-
-        position.x += direction.x * moveSpeed * delta;
-        position.y += direction.y * moveSpeed * delta;
+        boolean movedx = collisionManager.move(this,direction.x * moveSpeed * delta, 0f);
+        boolean movedy = collisionManager.move(this, 0f, direction.y * moveSpeed * delta);
         updateBounds();
 
         updateFacingDirection(direction);
-        isMoving = true;
-        stateTime += delta;
+        isMoving = movedx || movedy;
+        if(isMoving){
+            stateTime += delta;
+        }
+        else{
+            stateTime = 0f;
+        }
+    }
+
+    public boolean canSee(Living other){
+        if(other == null || collisionManager == null){
+            return false;
+        }
+        Vector2 myCenter = getBounds().getCenter(new Vector2());
+        Vector2 otherCenter = other.getBounds().getCenter(new Vector2());
+        return collisionManager.hasLineOfSight(myCenter,otherCenter);
     }
 }

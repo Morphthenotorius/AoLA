@@ -72,7 +72,6 @@ public class GameScreen implements Screen {
     }
     private void startNewGame(){
         disposeEntities();
-
         doorArrow = new DoorArrow();
         doorArrow.setTarget(500, 350);   // TEST: müvəqqəti qapı mövqeyi
         Vector2 spawn = maze.getPlayerSpawn();
@@ -84,8 +83,9 @@ public class GameScreen implements Screen {
         enemies = new ArrayList<>();
         EnemyFactory<Skeleton> skeletonFactory = Skeleton::new;
         EnemyFactory<Mummy> mummyFactory = Mummy :: new;
-        enemies.add(skeletonFactory.create(player.getPosition().x + 60, player.getPosition().y ,-55,200,player));
-        enemies.add(mummyFactory.create(200,200,400,210,player));
+        enemies.add(skeletonFactory.create(player.getPosition().x + 60, player.getPosition().y ,-55,200,player, collisionManager));
+        enemies.add(mummyFactory.create(200,200,400,210,player, collisionManager));
+        player.setTargets(enemies);
     }
     @Override
     public void show() {
