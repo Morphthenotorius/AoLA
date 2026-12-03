@@ -21,7 +21,10 @@ public class CreditsScreen implements Screen {
     private final Screen previousScreen;
     private final MenuButton backButton = new MenuButton("Back", new Color(0.15f, 0.30f, 0.60f, 1f));
 
-    /** Creates a credits screen with a destination for the Back button. */
+    /** Creates a credits screen.
+     * @param game shared game resources
+     * @param previousScreen screen restored when returning
+     */
     public CreditsScreen(Main game, Screen previousScreen) {
         this.game = game;
         this.previousScreen = previousScreen;
@@ -78,8 +81,12 @@ public class CreditsScreen implements Screen {
         game.resizeCamera(width, height);
     }
 
+    /** {@inheritDoc} */
     @Override public void pause() {}
+    /** {@inheritDoc} */
     @Override public void resume() {}
+    /** {@inheritDoc} */
     @Override public void hide() {}
+    /** {@inheritDoc} */
     @Override public void dispose() {}
 }

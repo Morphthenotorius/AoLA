@@ -14,8 +14,12 @@ import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.objects.TextureMapObject;
 import com.badlogic.gdx.math.Rectangle;
 import java.util.HashSet;
+import java.util.HashMap;
+import com.badlogic.gdx.Gdx;
+import java.util.Map;
 import java.util.Set;
 
+/** Draws and updates health, keys, score, time and the transformation meter. */
 public class HUD {
     private static final Color PANEL = new Color(0.055f, 0.07f, 0.11f, 0.95f);
     private static final Color BORDER = new Color(0.28f, 0.35f, 0.48f, 1f);
@@ -23,9 +27,14 @@ public class HUD {
     private static final Color ACTIVE = new Color(0.41f, 0.95f, 0.76f, 1f);
 
     private final Texture pixel;
+    private final Texture portraitRim;
+    private final Texture hypertrixIcon;
     private final Player player;
     private final BitmapFont font;
     private final HealthBar healthBar = new HealthBar();
+    private final KeyIndicator keyIndicator = new KeyIndicator();
+    private final Rectangle portraitRect = new Rectangle();
+    private final Map<String, Texture> portraits = new HashMap<>();
     private final CoinCounter coinCounter;
     private final GameTimer timer;
     private final Rectangle bar = new Rectangle();
@@ -34,6 +43,11 @@ public class HUD {
     private TextureRegion keyIcon;
     private int keyCount;
 
+    /** Creates the HUD and its owned textures.
+     * @param font shared font used for labels
+     * @param player player whose state is displayed
+     * @param maze map supplying key information
+     */
     public HUD(BitmapFont font, Player player, MazeMap maze) {
         this.font = font;
         this.player = player;
@@ -44,6 +58,8 @@ public class HUD {
         image.fill();
         pixel = new Texture(image);
         image.dispose();
+        portraitRim = createPortraitRim();
+        hypertrixIcon = createHypertrixIcon();
 
         Set<Integer> ids = new HashSet<>();
         MapLayer keys = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
@@ -59,11 +75,21 @@ public class HUD {
         totalKeys = ids.size();
     }
 
+    /** Updates the timer and smooth health display.
+     * @param delta elapsed unpaused time in seconds
+     */
     public void update(float delta) {
         healthBar.update(delta);
         timer.update(delta);
     }
 
+    /** Draws the HUD inside the supplied viewport.
+     * @param batch active sprite batch
+     * @param x viewport left edge
+     * @param y viewport bottom edge
+     * @param width viewport width
+     * @param height viewport height
+     */
     public void render(SpriteBatch batch, float x, float y, float width, float height) {
         float top = y + height - 18f;
         float left = x + 18f;
@@ -72,29 +98,38 @@ public class HUD {
         float previousScaleY = font.getData().scaleY;
         previousFontColor.set(font.getColor());
 
-        panel(batch, left, top - 104f, 300f, 104f);
-        panel(batch, right, top - 92f, 212f, 92f);
-
-        float progress = player instanceof Akber10 ? ((Akber10) player).getFormProgress() : 0f;
-        fill(batch, progress > 0f ? ACTIVE : BORDER, left + 12f, top - 84f, 70f, 70f);
-        fill(batch, PANEL, left + 14f, top - 82f, 66f, 66f);
-        batch.setColor(Color.WHITE);
-        batch.draw(player.getHudPortrait(), left + 16f, top - 80f, 62f, 62f);
-        if (progress > 0f) {
-            fill(batch, ACTIVE, left + 12f, top - 92f, 70f * progress, 4f);
-        }
-
-        font.getData().setScale(0.54f);
-        font.setColor(MUTED);
-        font.draw(batch, "HP  " + Math.round(healthBar.getHealth()) + "%", left + 96f, top - 18f);
-        bar.set(left + 96f, top - 52f, 190f, 12f);
+        float health = healthBar.getHealth();
+        float frameY = top - 88f;
+        keyIndicator.setKeyCount(keyCount);
+        keyIndicator.render(batch, left, frameY, health);
+        keyIndicator.getBarRect(left, frameY, health, bar);
         healthBar.render(batch, bar);
 
-        if (keyIcon != null) {
-            batch.draw(keyIcon, left + 94f, top - 88f, 26f, 26f);
+        keyIndicator.getPortraitRect(left, frameY, health, portraitRect);
+        String basePortraitPath = player.getHudPortraitPath();
+        String suffix = health <= 20f ? "_low" : health <= 50f ? "_middle" : "";
+        String portraitPath = basePortraitPath.replace(".png", suffix + ".png");
+        if (!Gdx.files.internal(portraitPath).exists()) portraitPath = basePortraitPath;
+        Texture portrait = portraits.get(portraitPath);
+        if (portrait == null && Gdx.files.internal(portraitPath).exists()) {
+            portrait = loadCircularPortrait(portraitPath);
+            portrait.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            portraits.put(portraitPath, portrait);
         }
-        font.setColor(keyCount > 0 ? ACTIVE : MUTED);
-        font.draw(batch, "Keys " + keyCount + "/" + totalKeys, left + 124f, top - 65f);
+        batch.setColor(Color.WHITE);
+        batch.draw(portraitRim, portraitRect.x, portraitRect.y, portraitRect.width, portraitRect.height);
+        if (portrait != null) {
+            float inset = portraitRect.width * 0.055f;
+            batch.draw(portrait, portraitRect.x + inset, portraitRect.y + inset,
+                portraitRect.width - inset * 2f, portraitRect.height - inset * 2f);
+        }
+        batch.setColor(Color.WHITE);
+
+        if (player instanceof Akber10) drawHypertrix(batch, (Akber10) player, x + 54f, y + 54f);
+        font.getData().setScale(0.50f);
+        font.setColor(Color.WHITE);
+        font.draw(batch, Math.round(health) + "%", bar.x + bar.width * 0.45f,
+            bar.y + bar.height * 0.70f);
 
         font.setColor(Color.WHITE);
         coinCounter.render(batch, right + 16f, top - 39f, 24f, 24f);
@@ -104,26 +139,114 @@ public class HUD {
         batch.setColor(Color.WHITE);
     }
 
-    private void panel(SpriteBatch batch, float x, float y, float w, float h) {
-        fill(batch, BORDER, x, y, w, h);
-        fill(batch, PANEL, x + 2f, y + 2f, w - 4f, h - 4f);
+    /** Loads a portrait with a circular transparent mask without changing its asset.
+     * @param path portrait asset path
+     * @return texture owned by the HUD
+     */
+    private Texture loadCircularPortrait(String path) {
+        Pixmap source = new Pixmap(Gdx.files.internal(path));
+        Pixmap masked = new Pixmap(source.getWidth(), source.getHeight(), Pixmap.Format.RGBA8888);
+        masked.setBlending(Pixmap.Blending.None);
+        float cx = source.getWidth() / 2f, cy = source.getHeight() / 2f;
+        float radius = Math.min(cx, cy);
+        for (int py = 0; py < source.getHeight(); py++) {
+            for (int px = 0; px < source.getWidth(); px++) {
+                float dx = px + 0.5f - cx, dy = py + 0.5f - cy;
+                if (dx * dx + dy * dy <= radius * radius) masked.drawPixel(px, py, source.getPixel(px, py));
+            }
+        }
+        Texture texture = new Texture(masked);
+        source.dispose();
+        masked.dispose();
+        return texture;
     }
 
-    private void fill(SpriteBatch batch, Color color, float x, float y, float w, float h) {
-        batch.setColor(color);
-        batch.draw(pixel, x, y, w, h);
+    /** Creates a pixel-art circular outline for the transparent portraits.
+     * @return texture owned by the HUD
+     */
+    private Texture createPortraitRim() {
+        Pixmap image = new Pixmap(64, 64, Pixmap.Format.RGBA8888);
+        image.setColor(0.05f, 0.05f, 0.06f, 1f);
+        image.drawCircle(32, 32, 30);
+        image.drawCircle(32, 32, 29);
+        image.setColor(0.38f, 0.37f, 0.40f, 1f);
+        image.drawCircle(32, 32, 28);
+        Texture result = new Texture(image);
+        result.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        image.dispose();
+        return result;
+    }
+
+    /** Creates the black and white watch symbol displayed inside the timer.
+     * @return texture owned by the HUD
+     */
+    private Texture createHypertrixIcon() {
+        Pixmap image = new Pixmap(64, 64, Pixmap.Format.RGBA8888);
+        image.setColor(0.08f, 0.08f, 0.09f, 1f);
+        image.fillCircle(32, 32, 30);
+        image.setColor(0.35f, 0.36f, 0.38f, 1f);
+        image.drawCircle(32, 32, 27);
+        image.setColor(0.91f, 0.95f, 0.96f, 1f);
+        image.fillTriangle(18, 17, 46, 17, 32, 32);
+        image.fillTriangle(18, 47, 46, 47, 32, 32);
+        Texture result = new Texture(image);
+        result.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        image.dispose();
+        return result;
+    }
+
+    /** Draws the remaining transformation or recharge time as a circular meter.
+     * @param batch active sprite batch
+     * @param akber player whose transformation is displayed
+     * @param cx horizontal center
+     * @param cy vertical center
+     */
+    private void drawHypertrix(SpriteBatch batch, Akber10 akber, float cx, float cy) {
+        final int segments = 48;
+        boolean recharging = akber.isRecharging();
+        float progress = recharging ? akber.getRechargeProgress()
+            : akber.isTransformed() ? akber.getFormProgress() : 1f;
+        int filled = Math.max(0, Math.min(segments, Math.round(progress * segments)));
+        for (int i = 0; i < segments; i++) {
+            float angle = 90f - i * 360f / segments;
+            float radians = angle * com.badlogic.gdx.math.MathUtils.degreesToRadians;
+            float px = cx + com.badlogic.gdx.math.MathUtils.cos(radians) * 28f;
+            float py = cy + com.badlogic.gdx.math.MathUtils.sin(radians) * 28f;
+            if (i < filled) batch.setColor(recharging ? Color.RED : Color.GREEN);
+            else batch.setColor(0.22f, 0.22f, 0.24f, 0.9f);
+            batch.draw(pixel, px - 2f, py - 2f, 4f, 4f);
+        }
         batch.setColor(Color.WHITE);
+        batch.draw(hypertrixIcon, cx - 23f, cy - 23f, 46f, 46f);
     }
 
+    /** Adds one collected coin to the score. */
     public void addCoin() { coinCounter.addCoin(); }
+    /** Updates the number of keys shown.
+     * @param count collected key count
+     */
     public void setKeyCount(int count) { keyCount = count; }
+    /** Returns the score.
+     * @return current coin score
+     */
     public int getScore() { return coinCounter.getScore(); }
+    /** Returns the timer.
+     * @return the gameplay timer
+     */
     public GameTimer getTimer() { return timer; }
+    /** Returns the health bar.
+     * @return the health bar state
+     */
     public HealthBar getHealthBar() { return healthBar; }
 
+    /** Releases textures and other resources owned by the HUD. */
     public void dispose() {
         pixel.dispose();
+        portraitRim.dispose();
+        hypertrixIcon.dispose();
         healthBar.dispose();
+        keyIndicator.dispose();
+        for (Texture portrait : portraits.values()) portrait.dispose();
         coinCounter.dispose();
         timer.dispose();
     }

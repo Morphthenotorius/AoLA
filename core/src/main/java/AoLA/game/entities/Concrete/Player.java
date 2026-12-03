@@ -22,6 +22,10 @@ public class Player extends Living implements Attacker {
     private static final int[] IDLE_RISE = {0, 1, 2, 1};
     private static final float IDLE_FRAME_SECONDS = 0.24f;
     private float idleTime;
+    private Animation<TextureRegion>[] idleAnimations;
+    private Animation<TextureRegion>[] hurtAnimations;
+    private static final float HURT_ANIMATION_DURATION = 0.5f;
+    private float hurtAnimationTime;
     private static final float SPRITE_HEIGHT = 78f;
     private final CollisionManager collisionManager;
     private final Animation<TextureRegion>[][] attackAnimations;
@@ -37,6 +41,8 @@ public class Player extends Living implements Attacker {
         super(new Vector2(x, y), 250f, 100, 65f, 50f);
         this.collisionManager = collisionManager;
         initPixelWalk("animations/akber_walk_v2.png");
+        initIdleSheet("animations/akber_idle.png");
+        initHurtSheet("animations/akber_hurt.png");
         attackAnimations = useAkberAttacks ? loadAttacks() : null;
     }
 
@@ -52,6 +58,68 @@ public class Player extends Living implements Attacker {
             }
         }
         return animations;
+    }
+
+    /** Loads a four-direction idle sheet when one is available.
+     * @param path internal path to the 4x4 idle sprite sheet
+     */
+    protected void initIdleSheet(String path) {
+        idleAnimations = null;
+        if (!Gdx.files.internal(path).exists()) return;
+        idleAnimations = createSheetAnimations(loadPixelSheet(path), false);
+        for (Animation<TextureRegion> animation : idleAnimations) animation.setFrameDuration(IDLE_FRAME_SECONDS);
+    }
+
+    /** Loads four directional hurt animations if their sprite sheet exists.
+     * @param path internal path of the four-by-four hurt sheet
+     */
+    protected void initHurtSheet(String path) {
+        hurtAnimations = loadHurtSheet(path);
+    }
+
+    /** Loads a non-looping hurt animation set, or returns null when unavailable.
+     * @param path internal asset path
+     * @return animations in down, left, right, up order, or null
+     */
+    protected Animation<TextureRegion>[] loadHurtSheet(String path) {
+        if (!Gdx.files.internal(path).exists()) return null;
+        Animation<TextureRegion>[] animations = createSheetAnimations(loadPixelSheet(path), false);
+        for (Animation<TextureRegion> animation : animations) {
+            animation.setFrameDuration(HURT_ANIMATION_DURATION / 4f);
+            animation.setPlayMode(Animation.PlayMode.NORMAL);
+        }
+        return animations;
+    }
+
+    /** Selects the hurt frame for the current direction and elapsed reaction time.
+     * @param animations directional hurt animations, or null
+     * @return current hurt frame, or null when no reaction is active
+     */
+    protected TextureRegion hurtFrame(Animation<TextureRegion>[] animations) {
+        if (hurtAnimationTime <= 0f || animations == null) return null;
+        return animations[getIdleDirection()].getKeyFrame(HURT_ANIMATION_DURATION - hurtAnimationTime, false);
+    }
+
+    /** Gets the player hurt frame.
+     * @return current hurt frame, or null when no reaction is active
+     */
+    protected TextureRegion getHurtFrame() { return hurtFrame(hurtAnimations); }
+
+    /** Gets the idle animation time.
+     * @return elapsed time for the current idle cycle
+     */
+    protected float getIdleTime() { return idleTime; }
+
+    /** Returns the row index used by directional sprite sheets.
+     * @return down, left, right or up row index
+     */
+    protected int getIdleDirection() {
+        switch (currentDirection) {
+            case LEFT: return 1;
+            case RIGHT: return 2;
+            case UP: return 3;
+            default: return 0;
+        }
     }
 
     protected Animation<TextureRegion>[] loadAlienAttacks(String spritePath) {
@@ -81,12 +149,22 @@ public class Player extends Living implements Attacker {
     }
 
     public TextureRegion getHudPortrait() {
-        return walkDown.getKeyFrame(0f, false);
+        return walkRight.getKeyFrame(0f, false);
+    }
+    /** Returns the separately drawn HUD portrait for this player.
+     * @return internal texture path
+     */
+    public String getHudPortraitPath() {
+        return "hud/portraits/akber.png";
     }
 
     @Override
     protected TextureRegion getCurrentFrame() {
-        return currentAttack == null ? super.getCurrentFrame() : currentAttack.getKeyFrame(attackTime);
+        TextureRegion hurtFrame = getHurtFrame();
+        if (hurtFrame != null) return hurtFrame;
+        if (currentAttack != null) return currentAttack.getKeyFrame(attackTime);
+        if (!isMoving && idleAnimations != null) return idleAnimations[getIdleDirection()].getKeyFrame(idleTime, true);
+        return super.getCurrentFrame();
     }
 
     public boolean handleAttackInput(boolean pressed, float delta, List<? extends Living> targets) {
@@ -136,10 +214,11 @@ public class Player extends Living implements Attacker {
         super.takeDamage(damage);
         if (health < previousHealth) {
             currentAttack = null;
+            hurtAnimationTime = HURT_ANIMATION_DURATION;
         }
     }
     protected boolean shouldAnimateIdle() {
-        return currentDirection == Direction.DOWN && !isMoving && !isAttacking() && hurtTimer <= 0f;
+        return !isMoving && !isAttacking() && hurtTimer <= 0f;
     }
 
     @Override
@@ -147,12 +226,13 @@ public class Player extends Living implements Attacker {
         float spriteWidth = SPRITE_HEIGHT * frame.getRegionWidth() / frame.getRegionHeight();
         float spriteX = position.x + (width - spriteWidth) / 2f;
         int idleFrame = (int) (idleTime / IDLE_FRAME_SECONDS) % IDLE_RISE.length;
-        float spriteHeight = SPRITE_HEIGHT + (shouldAnimateIdle() ? IDLE_RISE[idleFrame] : 0);
+        float spriteHeight = SPRITE_HEIGHT + (shouldAnimateIdle() && idleAnimations == null ? IDLE_RISE[idleFrame] : 0);
         batch.draw(frame, spriteX, position.y, spriteWidth, spriteHeight);
     }
     @Override
     protected void updateCombatEffects(float delta) {
         super.updateCombatEffects(delta);
+        hurtAnimationTime = Math.max(0f, hurtAnimationTime - delta);
         updateKnockback(delta, collisionManager);
         idleTime = shouldAnimateIdle()
             ? (idleTime + delta) % (IDLE_FRAME_SECONDS * IDLE_RISE.length) : 0f;

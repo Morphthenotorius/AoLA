@@ -100,30 +100,34 @@ public class HealthBar {
      */
     public void render(SpriteBatch batch, Rectangle bar) {
 
-        batch.setColor(Color.DARK_GRAY);
+        float edge = Math.max(2f, Math.min(4f, bar.height * 0.13f));
+        float inset = edge * 2f;
+        // Build a stepped pixel-art outline around the usable bar area.
+        batch.setColor(Color.BLACK);
+        batch.draw(pixel, bar.x, bar.y + edge, bar.width, bar.height - edge * 2f);
+        batch.draw(pixel, bar.x + edge, bar.y, bar.width - edge * 2f, bar.height);
 
-        batch.draw(
-            pixel,
-            bar.x,
-            bar.y,
-            bar.width,
-            bar.height
-        );
+        float innerX = bar.x + inset;
+        float innerY = bar.y + inset;
+        float innerWidth = Math.max(0f, bar.width - inset * 2f);
+        float innerHeight = Math.max(0f, bar.height - inset * 2f);
+        batch.setColor(0.20f, 0.20f, 0.22f, 1f);
+        batch.draw(pixel, innerX, innerY, innerWidth, innerHeight);
 
-        float percentage = displayedHealth / 100f;
+        float percentage = MathUtils.clamp(displayedHealth / 100f, 0f, 1f);
 
         if (percentage > 0.001f) {
 
             batch.setColor(getHealthColor());
 
-            float fillWidth = bar.width * percentage;
+            float fillWidth = innerWidth * percentage;
 
             batch.draw(
                 pixel,
-                bar.x,
-                bar.y,
+                innerX,
+                innerY,
                 fillWidth,
-                bar.height
+                innerHeight
             );
         }
 

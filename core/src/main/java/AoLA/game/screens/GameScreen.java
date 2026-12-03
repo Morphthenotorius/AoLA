@@ -137,6 +137,7 @@ public class GameScreen implements Screen {
         );
     }
 
+    /** Initializes or resets the selected map and gameplay resources. */
     private void startGame() {
 
         if (player != null) {
@@ -252,6 +253,9 @@ public class GameScreen implements Screen {
         }
     }
 
+    /** Updates traps and checks contact with the player.
+     * @param delta elapsed time in seconds
+     */
     private void updateTraps(float delta) {
         for (Trap trap : maze.getTraps()) {
             trap.update(delta);
@@ -263,6 +267,9 @@ public class GameScreen implements Screen {
         }
     }
 
+    /** Checks whether the player reached the exit after collecting a key.
+     * @return true when the victory condition is met
+     */
     private boolean reachedExit() {
 
         if (gameRules.getCollectedKeyCount() <= 0) {
@@ -278,6 +285,7 @@ public class GameScreen implements Screen {
         return dx * dx + dy * dy <= EXIT_REACH_DISTANCE * EXIT_REACH_DISTANCE;
     }
 
+    /** Saves the score, plays victory audio, and opens the victory screen. */
     private void showWin() {
 
         int score = hud.getScore();
@@ -420,6 +428,10 @@ public class GameScreen implements Screen {
         }
     }
 
+    /** Centers the playfield while preserving its aspect ratio.
+     * @param width back-buffer width
+     * @param height back-buffer height
+     */
     static void applyPlayfieldViewport(int width, int height) {
         float scale = Math.min((float) width / VIEW_WIDTH, (float) height / VIEW_HEIGHT);
         int viewWidth = Math.min(width, Math.max(1, Math.round(VIEW_WIDTH * scale)));
@@ -427,6 +439,9 @@ public class GameScreen implements Screen {
         Gdx.gl.glViewport((width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
     }
 
+    /** Draws the map, entities and optional fog.
+     * @param shakeDelta elapsed time used by camera shake
+     */
     private void renderWorld(float shakeDelta) {
         camera.position.set(
             player.getCenterX(),
@@ -477,6 +492,7 @@ public class GameScreen implements Screen {
 
     }
 
+    /** Draws the HUD in screen coordinates. */
     private void renderHud() {
         game.batch.setProjectionMatrix(
             hudCamera.combined
@@ -524,6 +540,9 @@ public class GameScreen implements Screen {
         game.shapeRenderer.setProjectionMatrix(game.camera.combined);
     }
 
+    /** Handles pause-menu actions.
+     * @return true if the current screen was replaced
+     */
     private boolean handlePauseClicks() {
 
         if (resumeButton.isClicked()) {
@@ -566,6 +585,11 @@ public class GameScreen implements Screen {
         return false;
     }
 
+    /** Draws the pause overlay and buttons.
+     * @param width window width
+     * @param height window height
+     * @param top top position of the button group
+     */
     private void drawPauseMenu(
         int width,
         int height,
