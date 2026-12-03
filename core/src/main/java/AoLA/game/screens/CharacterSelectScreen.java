@@ -10,8 +10,10 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.utils.ScreenUtils;
 
+/** Lets the player choose Akber or a character form before selecting a level. */
 public class CharacterSelectScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previous;
@@ -27,6 +29,10 @@ public class CharacterSelectScreen extends ScreenAdapter {
     private final String[] paths = new String[2 + aliens.length];
     private int selected;
 
+    /** Creates the screen.
+     * @param game shared game resources
+     * @param previous screen to restore when going back
+     */
     public CharacterSelectScreen(Main game, Screen previous) {
         this.game = game;
         this.previous = previous;
@@ -53,22 +59,24 @@ public class CharacterSelectScreen extends ScreenAdapter {
             compact.dispose();
         }
     }
+    /** {@inheritDoc} */
     @Override public void show() { game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight()); }
+    /** {@inheritDoc} */
     @Override public void render(float delta) {
         int width = Gdx.graphics.getWidth(), height = Gdx.graphics.getHeight();
         float scale = MenuButton.scaleFor(width, height);
-        float panelWidth = Math.min(380f, width * 0.90f);
-        float panelHeight = Math.min(450f, height * 0.90f);
+        float panelWidth = Math.min(400f, width * 0.90f);
+        float panelHeight = Math.min(470f, height * 0.90f);
         float panelX = (width - panelWidth) / 2f, panelY = (height - panelHeight) / 2f;
         float center = width / 2f;
         float arrowWidth = Math.min(60f, panelWidth * 0.18f);
         float arrowHeight = Math.min(45f, panelHeight * 0.11f);
-        left.setBounds(center - panelWidth * 0.32f, panelY + panelHeight * 0.54f, arrowWidth, arrowHeight);
-        right.setBounds(center + panelWidth * 0.32f, panelY + panelHeight * 0.54f, arrowWidth, arrowHeight);
-        float buttonWidth = Math.min(200f, panelWidth * 0.65f);
-        float buttonHeight = Math.min(48f, panelHeight * 0.11f);
-        select.setBounds(center, panelY + panelHeight * 0.25f, buttonWidth, buttonHeight);
-        back.setBounds(center, panelY + panelHeight * 0.12f, buttonWidth, buttonHeight);
+        left.setBounds(center - panelWidth * 0.30f, panelY + panelHeight * 0.57f, arrowWidth, arrowHeight);
+        right.setBounds(center + panelWidth * 0.30f, panelY + panelHeight * 0.57f, arrowWidth, arrowHeight);
+        float buttonWidth = Math.min(190f, panelWidth * 0.60f);
+        float buttonHeight = Math.min(43f, panelHeight * 0.095f);
+        select.setBounds(center, panelY + panelHeight * 0.28f, buttonWidth, buttonHeight);
+        back.setBounds(center, panelY + panelHeight * 0.16f, buttonWidth, buttonHeight);
         if (left.isClicked() || right.isClicked()
             || Gdx.input.isKeyJustPressed(Input.Keys.LEFT) || Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)) {
             boolean goLeft = left.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.LEFT);
@@ -88,21 +96,35 @@ public class CharacterSelectScreen extends ScreenAdapter {
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
-        MenuButton.drawCentered(game.batch, game.menuFont, "Choose Character", 0.62f * scale,
-            center, panelY + panelHeight * 0.87f);
-        float portraitSize = Math.min(panelWidth * 0.43f, panelHeight * 0.35f);
+        MenuButton.drawCentered(game.batch, game.menuFont, "Choose Character", fittedScale("Choose Character", 0.50f * scale, panelWidth * 0.78f),
+            center, panelY + panelHeight * 0.86f);
+        float portraitSize = Math.min(panelWidth * 0.38f, panelHeight * 0.32f);
         if (portraits[selected] != null) {
             game.batch.draw(portraits[selected], center - portraitSize / 2f,
-                panelY + panelHeight * 0.40f, portraitSize, portraitSize);
+                panelY + panelHeight * 0.46f, portraitSize, portraitSize);
         } else {
             MenuButton.drawCentered(game.batch, game.menuFont, "Coming Soon", 0.55f * scale,
                 center, panelY + panelHeight * 0.58f);
         }
-        MenuButton.drawCentered(game.batch, game.menuFont, names[selected],
-            0.70f * scale, center, panelY + panelHeight * 0.38f);
+        String label = selected == 1 ? "Akber10 / Hypertrix" : names[selected];
+        MenuButton.drawCentered(game.batch, game.menuFont, label,
+            fittedScale(label, 0.52f * scale, panelWidth * 0.74f), center, panelY + panelHeight * 0.40f);
         for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
         game.batch.end();
     }
+    /** Keeps menu labels inside the panel.
+     * @param text label to measure
+     * @param desired preferred font scale
+     * @param maxWidth available label width
+     * @return a scale that fits the width
+     */
+    private float fittedScale(String text, float desired, float maxWidth) {
+        game.menuFont.getData().setScale(desired);
+        float width = new GlyphLayout(game.menuFont, text).width;
+        return width > maxWidth ? desired * maxWidth / width : desired;
+    }
+    /** {@inheritDoc} */
     @Override public void resize(int width, int height) { game.resizeCamera(width, height); }
+    /** {@inheritDoc} */
     @Override public void dispose() { for (Texture texture : textures) if (texture != null) texture.dispose(); }
 }

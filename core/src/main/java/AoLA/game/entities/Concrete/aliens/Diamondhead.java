@@ -1,7 +1,7 @@
 package AoLA.game.entities.Concrete.aliens;
 
-/** The Diamondhead transformation. */
+/** The Prismguard transformation. */
 public class Diamondhead extends Alien {
-    @Override public String getName() { return "Diamondhead"; }
+    @Override public String getName() { return "Prismguard"; }
     @Override public String getSpritePath() { return "akber10/diamondhead.png"; }
 }

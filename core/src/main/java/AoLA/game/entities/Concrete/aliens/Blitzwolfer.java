@@ -1,7 +1,7 @@
 package AoLA.game.entities.Concrete.aliens;
 
-/** The Blitzwolfer transformation. */
+/** The Howlstrike transformation. */
 public class Blitzwolfer extends Alien {
-    @Override public String getName() { return "Blitzwolfer"; }
+    @Override public String getName() { return "Howlstrike"; }
     @Override public String getSpritePath() { return "akber10/blitzwolfer.png"; }
 }

@@ -32,25 +32,29 @@ On Windows, use `gradlew.bat` in place of `./gradlew`. The desktop run task uses
 | Left mouse click | Select menu items |
 | B | Transform when playing as Akber10 |
 
-Choose **Start**, select a character and map, then select **Play** or **Continue**. The pause menu also offers map selection, settings, restart, leaderboard, and a return to the main menu.
+Choose **Start**, use the left and right arrows to select a character, then choose a map and select **Play** or **Continue**. The pause menu also offers map selection, settings, restart, leaderboard, and a return to the main menu.
 
 ## Gameplay
 
 - Collect keys to unlock matching doors.
 - Enemy spawn markers select random enemies by default.
-- Collect coins for score. Health, key count, coins, and elapsed time appear in the HUD.
+- Collect coins for score. The HUD shows health, key count, coins, elapsed time, and a character portrait. The portrait changes when health reaches 50% and 20%.
 - The exit arrow points towards the map's exit. Victory and game-over screens offer replay and return to the menu.
 - The leaderboard stores the best coin score and its time between runs.
 
+## Characters and Hypertrix
+
+Choose Classic Akber, Akber10, or an individual form for testing. The forms are Alpha Alien, Embercore, Titanor, Fangrage, Shadeveil, Shockcharge, Prismguard, Rushclaw, Howlstrike, and Frostveil. While playing Akber10, press **B** to start the activation animation; an available form is selected randomly. The form lasts 15 seconds, followed by an 8-second recharge. The lower-left Hypertrix ring is green when ready, decreases during a transformation, and fills red while recharging.
+
 ## Settings
 
-The settings screen is available from the main and pause menus. Music, sound effects, and fog of war can be toggled individually. Preferences are saved locally through libGDX. Fog of war is off by default and reveals the area around the player when enabled.
+The settings screen is available from the main and pause menus. Music, sound effects, and fog of war can be toggled individually. Preferences are saved locally through libGDX; there is currently no custom key-binding configuration file. Fog of war is off by default and reveals the area around the player when enabled.
 
 ## Maps
 
 - **Maze** and **Faig** are dungeon levels.
 
-Editable Tiled maps live in `assets/maps`.
+Editable Tiled maps live in `assets/maps`. The level selector searches this directory for `.tmx` files and checks whether the selected map can be loaded and has a player spawn and exit. Referenced tilesets and images must also be present. There is currently no system file chooser.
 
 ## Project structure
 

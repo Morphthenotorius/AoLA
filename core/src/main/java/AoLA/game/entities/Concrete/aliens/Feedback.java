@@ -1,7 +1,7 @@
 package AoLA.game.entities.Concrete.aliens;
 
-/** The Feedback transformation. */
+/** The Shockcharge transformation. */
 public class Feedback extends Alien {
-    @Override public String getName() { return "Feedback"; }
+    @Override public String getName() { return "Shockcharge"; }
     @Override public String getSpritePath() { return "akber10/feedback.png"; }
 }
