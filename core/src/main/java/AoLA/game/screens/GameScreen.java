@@ -163,6 +163,7 @@ public class GameScreen implements Screen {
         }
 
         maze = new MazeMap(game.batch, mapPath);
+        maze.spawnCoins();
         gameRules = new GameRules();
         game.saves.loadKeys(mapPath, gameRules);
 
@@ -330,6 +331,7 @@ public class GameScreen implements Screen {
 
             int healthBefore = player.getHealth();
 
+            maze.updateDoorAnimation(delta);
             player.update(delta);
             boolean attackPressed = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
             if (player.handleAttackInput(attackPressed, delta, enemies)) {
@@ -344,6 +346,7 @@ public class GameScreen implements Screen {
                 hud.addCoin();
                 game.soundManager.playCoinSound();
             }
+            maze.updateCoinRespawns(delta, player.getBounds());
 
             for (Enemy enemy : enemies) {
                 enemy.update(delta);
@@ -471,6 +474,7 @@ public class GameScreen implements Screen {
 
         maze.renderObjects(game.batch);
         maze.renderTraps(game.batch);
+        maze.renderDoorAnimation(game.batch);
 
         player.render(game.batch);
 

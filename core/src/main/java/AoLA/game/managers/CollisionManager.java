@@ -68,8 +68,8 @@ public class CollisionManager {
         Vector2 end = target.getBounds().getCenter(new Vector2());
         for (MapObject door : doors.getObjects()) {
             Integer keyId = door.getProperties().get("keyId", Integer.class);
-            if (keyId != null && !gameRules.isDoorUnlocked(keyId)
-                && door instanceof RectangleMapObject
+            if (keyId != null && door instanceof RectangleMapObject
+                && doorBlocks(keyId, ((RectangleMapObject) door).getRectangle())
                 && Intersector.intersectSegmentRectangle(start, end, ((RectangleMapObject) door).getRectangle())) {
                 return false;
             }
@@ -84,7 +84,7 @@ public class CollisionManager {
                 key.setVisible(false);
             }
         }
-        openUnlockedDoors();
+        openUnlockedDoors(false);
     }
 
     public void collectKeys(Living character) {
@@ -101,7 +101,7 @@ public class CollisionManager {
             Rectangle keyBounds = new Rectangle(tileKey.getX(), tileKey.getY(), keyWidth, keyHeight);
             if (characterBounds.overlaps(keyBounds) && gameRules.collectKey(keyId)) {
                 key.setVisible(false);
-                openUnlockedDoors();
+                openUnlockedDoors(true);
                 onKeyCollected.run();
             }
         }
@@ -126,13 +126,17 @@ public class CollisionManager {
         }
         return collectedCoins;
     }
-    private void openUnlockedDoors() {
+    private void openUnlockedDoors(boolean animate) {
         MapLayer doorsLayer = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
         for (MapObject door : doorsLayer.getObjects()) {
             Integer doorKeyId = door.getProperties().get("keyId", Integer.class);
             if (doorKeyId != null && gameRules.isDoorUnlocked(doorKeyId) && door instanceof RectangleMapObject) {
                 Rectangle doorBounds = ((RectangleMapObject) door).getRectangle();
-                maze.openDoor(doorBounds);
+                if (animate) {
+                    maze.startDoorOpening(doorBounds);
+                } else {
+                    maze.openDoor(doorBounds);
+                }
             }
         }
     }
@@ -152,16 +156,20 @@ public class CollisionManager {
         }
         return !overlapsLockedDoor(left, y, feet.width, feet.height);
     }
+    private boolean doorBlocks(int keyId, Rectangle bounds) {
+        return !gameRules.isDoorUnlocked(keyId) || maze.isDoorOpening(bounds);
+    }
+
     private boolean overlapsLockedDoor(float x, float y, float width, float height) {
         MapLayer doorsLayer = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
         Rectangle characterBounds = new Rectangle(x, y, width, height);
         for (MapObject door : doorsLayer.getObjects()) {
             Integer keyId = door.getProperties().get("keyId", Integer.class);
-            if (keyId == null || gameRules.isDoorUnlocked(keyId) || !(door instanceof RectangleMapObject)) {
+            if (keyId == null || !(door instanceof RectangleMapObject)) {
                 continue;
             }
             Rectangle doorBounds = ((RectangleMapObject) door).getRectangle();
-            if (characterBounds.overlaps(doorBounds)) {
+            if (doorBlocks(keyId, doorBounds) && characterBounds.overlaps(doorBounds)) {
                 return true;
             }
         }

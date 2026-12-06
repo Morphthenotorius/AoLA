@@ -20,8 +20,9 @@ public class LevelSelectScreen extends ScreenAdapter {
     private final MenuButton previous = new MenuButton("Previous", Color.GRAY);
     private final MenuButton next = new MenuButton("Next", Color.GRAY);
     private final MenuButton play = new MenuButton("Play", Color.GREEN);
+    private final MenuButton newGame = new MenuButton("New Game", Color.GREEN);
     private final MenuButton back = new MenuButton("Back", Color.GRAY);
-    private final MenuButton[] buttons = {previous, next, play, back};
+    private final MenuButton[] buttons = {previous, next, play, newGame, back};
     private int selected;
     private String error;
     /** Creates the screen.
@@ -73,7 +74,7 @@ public class LevelSelectScreen extends ScreenAdapter {
         } else if (next.isClicked() && maps.length > 0) {
             selected = (selected + 1) % maps.length;
             error = null;
-        } else if (play.isClicked() && maps.length > 0) {
+        } else if ((play.isClicked() || newGame.isClicked()) && maps.length > 0) {
             error = null;
             MazeMap check = null;
             try {
@@ -87,7 +88,11 @@ public class LevelSelectScreen extends ScreenAdapter {
                 if (check != null) check.dispose();
             }
             if (error == null) {
-                game.setScreen(new GameScreen(game, maps[selected].path()));
+                String mapPath = maps[selected].path();
+                if (newGame.isClicked()) {
+                    game.saves.clear(mapPath);
+                }
+                game.setScreen(new GameScreen(game, mapPath));
                 if (previousScreen instanceof GameScreen || previousScreen instanceof CharacterSelectScreen) {
                     previousScreen.dispose();
                 }

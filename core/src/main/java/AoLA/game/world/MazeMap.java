@@ -1,7 +1,9 @@
 package AoLA.game.world;
 
 import AoLA.game.Trap;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Batch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.maps.tiled.TiledMap;
@@ -11,8 +13,11 @@ import com.badlogic.gdx.maps.tiled.TiledMapTileSet;
 import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
+import com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile;
+import com.badlogic.gdx.maps.objects.TextureMapObject;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
+import com.badlogic.gdx.utils.IdentityMap;
 import com.badlogic.gdx.utils.GdxRuntimeException;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
@@ -36,8 +41,14 @@ public class MazeMap implements Disposable {
     private final int heightTiles;
     private final int tileWidth;
     private final int tileHeight;
+    private final int randomCoinCount;
     private final boolean[][] walls;
     private final Array<Trap> traps = new Array<>();
+    private static final float COIN_RESPAWN_SECONDS = 12f;
+    private final Array<TiledMapTileMapObject> randomCoins = new Array<>();
+    private float coinRespawnTime;
+    private Texture coinTexture;
+    private final IdentityMap<Rectangle, DoorOpening> openingDoors = new IdentityMap<>();
     private TextureRegion closedTrap;
     private TextureRegion openTrap;
 
@@ -46,6 +57,8 @@ public class MazeMap implements Disposable {
     }
     public MazeMap(Batch batch, String path) {
         map = new TmxMapLoader().load(path);
+        int defaultCoinCount = "maps/orbital-station.tmx".equals(path) ? 12 : 0;
+        randomCoinCount = map.getProperties().get("randomCoinCount", defaultCoinCount, Integer.class);
         if (!(map.getLayers().get(WALLS_LAYER) instanceof TiledMapTileLayer)) {
             map.dispose();
             throw new GdxRuntimeException("Missing tile layer '" + WALLS_LAYER + "' in " + MAP_PATH);
@@ -59,6 +72,116 @@ public class MazeMap implements Disposable {
         buildWallGrid();
         renderer = new OrthogonalTiledMapRenderer(map, 1f, batch);
         loadTraps();
+    }
+
+    public void spawnCoins() {
+        spawnCoins(null);
+    }
+
+    public void updateCoinRespawns(float delta, Rectangle playerBounds) {
+        boolean needsRefill = false;
+        for (TiledMapTileMapObject coin : randomCoins) {
+            if (!coin.isVisible()) {
+                needsRefill = true;
+                break;
+            }
+        }
+        if (!needsRefill && randomCoins.size >= randomCoinCount) {
+            coinRespawnTime = 0f;
+            return;
+        }
+        coinRespawnTime += delta;
+        if (coinRespawnTime < COIN_RESPAWN_SECONDS) {
+            return;
+        }
+        coinRespawnTime = 0f;
+        MapLayer triggers = map.getLayers().get(KEYS_OBJECT_LAYER);
+        for (int i = randomCoins.size - 1; i >= 0; i--) {
+            TiledMapTileMapObject coin = randomCoins.get(i);
+            if (!coin.isVisible()) {
+                triggers.getObjects().remove(coin);
+                randomCoins.removeIndex(i);
+            }
+        }
+        spawnCoins(playerBounds);
+    }
+
+    private void spawnCoins(Rectangle playerBounds) {
+        int count = randomCoinCount - randomCoins.size;
+        if (count <= 0) {
+            return;
+        }
+        MapLayer triggers = map.getLayers().get(KEYS_OBJECT_LAYER);
+        if (triggers == null || !(map.getLayers().get("ground") instanceof TiledMapTileLayer)) {
+            return;
+        }
+
+        TiledMapTileLayer ground = (TiledMapTileLayer) map.getLayers().get("ground");
+        TiledMapTileLayer decor = (TiledMapTileLayer) map.getLayers().get("Decor");
+        Array<Rectangle> reserved = new Array<>();
+        if (playerBounds != null) {
+            reserved.add(playerBounds);
+        }
+        for (MapLayer layer : map.getLayers()) {
+            for (MapObject object : layer.getObjects()) {
+                if (object instanceof RectangleMapObject) {
+                    reserved.add(((RectangleMapObject) object).getRectangle());
+                } else if (object instanceof TextureMapObject) {
+                    TextureMapObject sprite = (TextureMapObject) object;
+                    TextureRegion region = sprite.getTextureRegion();
+                    reserved.add(new Rectangle(sprite.getX(), sprite.getY(),
+                        region.getRegionWidth() * sprite.getScaleX(),
+                        region.getRegionHeight() * sprite.getScaleY()));
+                }
+            }
+        }
+
+        Vector2 spawn = getPlayerSpawn();
+        float size = Math.min(tileWidth, tileHeight) * 0.75f;
+        Array<Vector2> candidates = new Array<>();
+        Rectangle cell = new Rectangle(0, 0, tileWidth, tileHeight);
+        for (int row = 0; row < ground.getHeight(); row++) {
+            for (int col = 0; col < ground.getWidth(); col++) {
+                if (ground.getCell(col, row) == null || isWallTile(col, row)
+                    || (decor != null && decor.getCell(col, row) != null)) {
+                    continue;
+                }
+                cell.setPosition(tileToWorldX(col), tileToWorldY(row));
+                if (spawn.dst2(cell.x + tileWidth / 2f, cell.y + tileHeight / 2f)
+                    >= 4f * tileWidth * tileWidth && !overlapsAny(cell, reserved)) {
+                    candidates.add(new Vector2(cell.x + (tileWidth - size) / 2f,
+                        cell.y + (tileHeight - size) / 2f));
+                }
+            }
+        }
+        if (candidates.isEmpty()) {
+            return;
+        }
+
+        candidates.shuffle();
+        if (coinTexture == null) {
+            coinTexture = new Texture(Gdx.files.internal("coin.png"));
+        }
+        StaticTiledMapTile coinTile = new StaticTiledMapTile(new TextureRegion(coinTexture));
+        for (int i = 0; i < Math.min(count, candidates.size); i++) {
+            Vector2 position = candidates.get(i);
+            TiledMapTileMapObject coin = new TiledMapTileMapObject(coinTile, false, false);
+            coin.setX(position.x);
+            coin.setY(position.y);
+            coin.setScaleX(size / coinTexture.getWidth());
+            coin.setScaleY(size / coinTexture.getHeight());
+            triggers.getObjects().add(coin);
+            randomCoins.add(coin);
+        }
+    }
+
+    private boolean overlapsAny(Rectangle cell, Array<Rectangle> reserved) {
+        for (Rectangle bounds : reserved) {
+            if (cell.overlaps(bounds)) {
+                return true;
+            }
+        }
+        return false;
     }
     private void loadTraps() {
         MapLayer layer = map.getLayers().get("trapsObjects");
@@ -130,6 +253,9 @@ public class MazeMap implements Disposable {
     public void dispose() {
         renderer.dispose();
         map.dispose();
+        if (coinTexture != null) {
+            coinTexture.dispose();
+        }
     }
     public boolean isWallTile(int col, int row) {
         if (col < 0 || row < 0 || col >= widthTiles || row >= heightTiles) return true; // out of bounds blocks
@@ -169,6 +295,51 @@ public class MazeMap implements Disposable {
             }
         }
     }
+    public boolean isDoorOpening(Rectangle bounds) {
+        return openingDoors.containsKey(bounds);
+    }
+
+    public void startDoorOpening(Rectangle bounds) {
+        if (openingDoors.containsKey(bounds)) {
+            return;
+        }
+        TiledMapTileLayer doors = (TiledMapTileLayer) map.getLayers().get(DOORS_TILE_LAYER);
+        if (doors == null) {
+            return;
+        }
+
+        DoorOpening opening = new DoorOpening(bounds);
+        int lastColumn = worldToCol(bounds.x + bounds.width - 1f);
+        int lastRow = worldToRow(bounds.y + bounds.height - 1f);
+        for (int column = worldToCol(bounds.x); column <= lastColumn; column++) {
+            for (int row = worldToRow(bounds.y); row <= lastRow; row++) {
+                TiledMapTileLayer.Cell cell = doors.getCell(column, row);
+                if (cell != null && cell.getTile() != null) {
+                    opening.addTile(cell, tileToWorldX(column), tileToWorldY(row));
+                }
+            }
+        }
+        if (opening.hasTiles()) {
+            openingDoors.put(bounds, opening);
+            openDoor(bounds);
+        }
+    }
+
+    public void updateDoorAnimation(float delta) {
+        IdentityMap.Entries<Rectangle, DoorOpening> entries = openingDoors.entries();
+        while (entries.hasNext()) {
+            if (entries.next().value.finished(delta)) {
+                entries.remove();
+            }
+        }
+    }
+
+    public void renderDoorAnimation(Batch batch) {
+        for (DoorOpening opening : openingDoors.values()) {
+            opening.render(batch);
+        }
+    }
+
     public void openDoor(Rectangle doorBounds) {
         TiledMapTileLayer doorsLayer = (TiledMapTileLayer) map.getLayers().get(DOORS_TILE_LAYER);
         if (doorsLayer == null) {
