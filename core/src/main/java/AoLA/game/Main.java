@@ -6,6 +6,7 @@ import AoLA.game.screens.MenuScreen;
 import AoLA.game.screens.GameScreen;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import AoLA.game.rules.MapLeaderboard;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.graphics.OrthographicCamera;
@@ -42,6 +43,7 @@ public class Main extends Game {
     private int bestScore;
     private Preferences settings;
     public SaveManager saves;
+    public MapLeaderboard mapLeaderboard;
     private int windowWidth = 1280;
     private int windowHeight = 720;
     private boolean fogEnabled;
@@ -85,6 +87,7 @@ public class Main extends Game {
         skullTexture.setFilter(
             Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         preferences = Gdx.app.getPreferences("AoLALeaderboard");
+        mapLeaderboard = new MapLeaderboard(preferences);
         bestScore = preferences.getInteger("bestScore", 0);
         bestTime = preferences.getFloat("bestTime", -1f);
         camera = new OrthographicCamera();

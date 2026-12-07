@@ -44,6 +44,11 @@ public class GameTimer {
      * @return elapsed time in seconds
      */
     public float getElapsedSeconds() { return elapsed; }
+
+    /** Restores elapsed time, clamping negative values to zero.
+     * @param seconds saved elapsed time in seconds
+     */
+    public void setElapsedSeconds(float seconds) { elapsed = Math.max(0f, seconds); }
     /**
      * Returns the elapsed time as minutes and seconds.
      * @return formatted elapsed time

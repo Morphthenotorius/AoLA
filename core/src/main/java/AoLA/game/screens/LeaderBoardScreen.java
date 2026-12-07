@@ -2,102 +2,115 @@ package AoLA.game.screens;
 
 import AoLA.game.HUD.GameTimer;
 import AoLA.game.Main;
+import AoLA.game.rules.MapLeaderboard;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.ScreenAdapter;
+import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.utils.ScreenUtils;
-
-/** Displays the saved best score and time. */
-public class LeaderBoardScreen implements Screen {
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+/** Displays a separate saved score and time for each available TMX map. */
+public class LeaderBoardScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
-    private final MenuButton timeBox =
-        new MenuButton("Time: --:--", new Color(0.30f, 0.30f, 0.34f, 1f));
-    private final MenuButton scoreBox =
-        new MenuButton("Score: 0", new Color(0.30f, 0.30f, 0.34f, 1f));
-    private final MenuButton backButton =
-        new MenuButton("Back", new Color(0.15f, 0.30f, 0.60f, 1f));
-    /**
-     * Creates the leader board screen.
+    private final FileHandle[] maps;
+    private final MenuButton previous = new MenuButton("Previous", Color.GRAY);
+    private final MenuButton next = new MenuButton("Next", Color.GRAY);
+    private final MenuButton back = new MenuButton("Back", Color.GRAY);
+    private final MenuButton[] buttons = {previous, next, back};
+    private int selected;
+    private String selectedId;
+    private String loadError;
+
+    /** Opens the board at the first map.
      * @param game shared game resources
-     * @param previousScreen screen restored when returning
+     * @param previousScreen screen to return to
      */
     public LeaderBoardScreen(Main game, Screen previousScreen) {
+        this(game, previousScreen, null);
+    }
+    /** Opens the board at the currently played map when provided.
+     * @param game shared game resources
+     * @param previousScreen screen to return to
+     * @param mapPath initially selected map path, or null for the first map
+     */
+    public LeaderBoardScreen(Main game, Screen previousScreen, String mapPath) {
         this.game = game;
         this.previousScreen = previousScreen;
-        backButton.setSkin(game.buttonNormal, game.buttonHover);
-        scoreBox.setSkin(game.buttonNormal, game.buttonNormal);
-        timeBox.setSkin(game.buttonNormal, game.buttonNormal);
+        maps = findMaps();
+        Arrays.sort(maps, Comparator.comparing(FileHandle::name));
+        for (int i = 0; i < maps.length; i++) {
+            if (maps[i].path().equals(mapPath)) selected = i;
+        }
+        MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
+        updateSelectedId();
+    }
+    /** Finds TMX maps in the assets directory or packaged asset list.
+     * @return available map files
+     */
+    private FileHandle[] findMaps() {
+        FileHandle[] found = Gdx.files.internal("maps").list(".tmx");
+        if (found.length > 0) return found;
+        ArrayList<FileHandle> result = new ArrayList<>();
+        FileHandle assetList = Gdx.files.internal("assets.txt");
+        if (assetList.exists()) {
+            for (String line : assetList.readString("UTF-8").split("\\r?\\n")) {
+                String path = line.trim().replace('\\', '/');
+                if (path.startsWith("maps/") && path.endsWith(".tmx")
+                    && path.indexOf('/', 5) == -1) {
+                    FileHandle file = Gdx.files.internal(path);
+                    if (file.exists()) result.add(file);
+                }
+            }
+        }
+        return result.toArray(new FileHandle[0]);
+    }
+    /** Recomputes the selected map identifier and records read errors. */
+    private void updateSelectedId() {
+        selectedId = null;
+        loadError = null;
+        if (maps.length == 0) return;
+        try { selectedId = MapLeaderboard.mapId(maps[selected]); }
+        catch (RuntimeException ex) { loadError = "Cannot read map"; }
     }
     /** {@inheritDoc} */
-    @Override
-    public void show() {
+    @Override public void show() {
         game.resizeCamera(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
     }
     /** {@inheritDoc} */
-    @Override
-    public void render(float delta) {
-        int width = Gdx.graphics.getWidth();
-        int height = Gdx.graphics.getHeight();
+    @Override public void render(float delta) {
+        int width = Gdx.graphics.getWidth(), height = Gdx.graphics.getHeight();
         float scale = MenuButton.scaleFor(width, height);
-        float panelWidth = Math.min(380f, width * 0.85f);
-        float panelHeight = Math.min(430f, height * 0.85f);
-        float panelX = (width - panelWidth) / 2f;
-        float panelY = (height - panelHeight) / 2f;
-        float buttonWidth = Math.min(220f, width * 0.75f);
-        float buttonHeight = Math.min(55f, height * 0.14f);
-        int trophyScale = Math.max(1, (int) (buttonHeight / game.trophyTexture.getHeight()));
-        float trophyW = game.trophyTexture.getWidth() * trophyScale;
-        float trophyH = game.trophyTexture.getHeight() * trophyScale;
-        float gap = 12f * scale;
-        float groupWidth = trophyW + gap + buttonWidth;
-        float groupX = (width - groupWidth) / 2f;
-        float scoreY = panelY + panelHeight * 0.45f;
-        float timeY = scoreY + buttonHeight + gap;
-        float boxX = groupX + trophyW + gap + buttonWidth / 2f;
-        scoreBox.setBounds(boxX, scoreY, buttonWidth, buttonHeight);
-        scoreBox.setText("Score: " + game.getBestScore());
-        timeBox.setBounds(boxX, timeY, buttonWidth, buttonHeight);
-        timeBox.setText("Time: " + GameTimer.format(game.getBestTime()));
-        backButton.setBounds(width / 2f, panelY + buttonHeight * 1.7f, buttonWidth, buttonHeight);
-        if (backButton.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
+        float top = MenuButton.layoutColumn(buttons, width, height);
+        if (previous.isClicked() && maps.length > 0) {
+            selected = (selected + maps.length - 1) % maps.length;
+            updateSelectedId();
+        } else if (next.isClicked() && maps.length > 0) {
+            selected = (selected + 1) % maps.length;
+            updateSelectedId();
+        } else if (back.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             game.setScreen(previousScreen);
             return;
         }
-        float sandH = buttonHeight;
-        float sandW = sandH * game.sandWatchTexture.getWidth() / game.sandWatchTexture.getHeight();
-        float sandX = groupX + (trophyW - sandW) / 2f;
-        game.menuFont.getData().setScale(1f);
-        float titleWidthAtOne = new GlyphLayout(game.menuFont, "LEADERBOARD").width;
-        float titleScale = Math.min(2f * scale, panelWidth * 0.82f / titleWidthAtOne);
+        String name = maps.length == 0 ? "No maps found" : maps[selected].nameWithoutExtension();
+        String score = "Score: --", time = "Time: --:--";
+        if (selectedId != null && game.mapLeaderboard.hasResult(selectedId)) {
+            score = "Score: " + game.mapLeaderboard.getBestScore(selectedId);
+            time = "Time: " + GameTimer.format(game.mapLeaderboard.getBestTime(selectedId));
+        }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
-        game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
-        MenuButton.drawCentered(game.batch, game.menuFont, "LEADERBOARD", titleScale, width / 2f, panelY + panelHeight - 90f * scale);
-        game.batch.draw(game.trophyTexture, groupX, scoreY - trophyH / 2f, trophyW, trophyH);
-        game.batch.draw(game.sandWatchTexture, sandX, timeY - sandH / 2f, sandW, sandH);
-        timeBox.drawText(game.batch, game.menuFont, scale);
-        scoreBox.drawText(game.batch, game.menuFont, scale);
-        backButton.drawText(game.batch, game.menuFont, scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, "LEADERBOARD", 0.8f * scale, width / 2f, top + 130f * scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, name, 0.7f * scale, width / 2f, top + 100f * scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, score, 0.65f * scale, width / 2f, top + 70f * scale);
+        MenuButton.drawCentered(game.batch, game.menuFont, loadError == null ? time : loadError, 0.65f * scale, width / 2f, top + 40f * scale);
+        for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
         game.batch.end();
     }
     /** {@inheritDoc} */
-    @Override
-    public void resize(int width, int height) {
-        game.resizeCamera(width, height);
-    }
-    /** {@inheritDoc} */
-    @Override
-    public void pause() {}
-    /** {@inheritDoc} */
-    @Override
-    public void resume() {}
-    /** {@inheritDoc} */
-    @Override
-    public void hide() {}
-    /** {@inheritDoc} */
-    @Override
-    public void dispose() {}
+    @Override public void resize(int width, int height) { game.resizeCamera(width, height); }
 }

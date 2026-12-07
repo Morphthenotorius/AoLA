@@ -230,6 +230,11 @@ public class HUD {
      * @return current coin score
      */
     public int getScore() { return coinCounter.getScore(); }
+
+    /** Restores the number of collected coins shown by the HUD.
+     * @param coins saved coin count
+     */
+    public void setCoins(int coins) { coinCounter.setCoins(coins); }
     /** Returns the timer.
      * @return the gameplay timer
      */

@@ -17,6 +17,7 @@ import AoLA.game.entities.Concrete.Enemies.Mummy;
 import AoLA.game.entities.Concrete.Enemies.Skeleton;
 import AoLA.game.managers.CollisionManager;
 import AoLA.game.rules.GameRules;
+import AoLA.game.rules.SaveManager;
 import AoLA.game.world.MazeMap;
 
 import com.badlogic.gdx.Gdx;
@@ -162,6 +163,11 @@ public class GameScreen implements Screen {
             maze.dispose();
         }
 
+        SaveManager.Snapshot saved = game.saves.loadState(mapPath);
+        if (saved != null) {
+            game.akber10Selected = saved.akber10;
+            game.selectedAlienPath = saved.alienPath;
+        }
         maze = new MazeMap(game.batch, mapPath);
         maze.spawnCoins();
         gameRules = new GameRules();
@@ -200,6 +206,13 @@ public class GameScreen implements Screen {
 
         hud = new HUD(game.menuFont, player, maze);
         hud.setKeyCount(gameRules.getCollectedKeyCount());
+        if (saved != null) {
+            player.setPosition(new Vector2(saved.x, saved.y));
+            player.setHealth(saved.health);
+            hud.setCoins(saved.coins);
+            hud.getTimer().setElapsedSeconds(saved.elapsed);
+            camera.position.set(saved.x, saved.y, 0);
+        }
 
         paused = false;
 
@@ -218,7 +231,7 @@ public class GameScreen implements Screen {
             .getLayers()
             .get(MazeMap.ENEMIES_OBJECT_LAYER);
 
-        if (enemyLayer != null) {
+        if (saved == null && enemyLayer != null) {
 
             for (MapObject object : enemyLayer.getObjects()) {
 
@@ -237,6 +250,48 @@ public class GameScreen implements Screen {
                 enemies.add(factory.create(x, y, x, y, player, collisionManager));
             }
         }
+        if (saved != null && saved.enemies != null) {
+            for (SaveManager.EnemyData data : saved.enemies) {
+                EnemyFactory<? extends Enemy> factory;
+                switch (data.type) {
+                    case "Skeleton": factory = Skeleton::new; break;
+                    case "Mummy": factory = Mummy::new; break;
+                    case "IronKnight": factory = IronKnight::new; break;
+                    case "Bat": factory = Bat::new; break;
+                    case "ArcaneMage": factory = ArcaneMage::new; break;
+                    case "Goblin": factory = Goblin::new; break;
+                    case "Zombie": factory = Zombie::new; break;
+                    case "Ghost": factory = Ghost::new; break;
+                    default: continue;
+                }
+                Enemy enemy = factory.create(data.x, data.y, data.x, data.y, player, collisionManager);
+                enemy.setHealth(data.health);
+                enemies.add(enemy);
+            }
+        }
+    }
+
+    /** Stores player and enemy progress for the current map. */
+    private void saveProgress() {
+        if (player == null || hud == null || enemies == null || !player.isAlive()) return;
+        SaveManager.Snapshot state = new SaveManager.Snapshot();
+        state.x = player.getPosition().x;
+        state.y = player.getPosition().y;
+        state.health = player.getHealth();
+        state.coins = hud.getScore();
+        state.elapsed = hud.getTimer().getElapsedSeconds();
+        state.akber10 = game.akber10Selected;
+        state.alienPath = game.selectedAlienPath;
+        for (Enemy enemy : enemies) {
+            SaveManager.EnemyData data = new SaveManager.EnemyData();
+            data.type = enemy.getClass().getSimpleName();
+            data.x = enemy.getPosition().x;
+            data.y = enemy.getPosition().y;
+            data.health = enemy.getHealth();
+            state.enemies.add(data);
+        }
+        game.saves.saveKeys(mapPath, gameRules);
+        game.saves.saveState(mapPath, state);
     }
 
     /** {@inheritDoc} */
@@ -290,12 +345,15 @@ public class GameScreen implements Screen {
     private void showWin() {
 
         int score = hud.getScore();
-
-        game.submitScore(
+        String mapId = AoLA.game.rules.MapLeaderboard.mapId(
+            Gdx.files.internal(mapPath)
+        );
+        game.mapLeaderboard.submit(
+            mapId,
             score,
             hud.getTimer().getElapsedSeconds()
         );
-
+        game.saves.clear(mapPath);
         game.soundManager.stopGameMusic();
         game.soundManager.playVictorySound();
 
@@ -362,11 +420,7 @@ public class GameScreen implements Screen {
 
                 int score = hud.getScore();
 
-                game.submitScore(
-                    score,
-                    hud.getTimer().getElapsedSeconds()
-                );
-
+                game.saves.clear(mapPath);
                 game.soundManager.stopGameMusic();
                 game.soundManager.playGameOverSound();
 
@@ -393,11 +447,6 @@ public class GameScreen implements Screen {
 
             hud.setKeyCount(
                 gameRules.getCollectedKeyCount()
-            );
-
-            game.submitScore(
-                hud.getScore(),
-                hud.getTimer().getElapsedSeconds()
             );
 
         } else {
@@ -555,6 +604,7 @@ public class GameScreen implements Screen {
             game.soundManager.resumeGameMusic();
 
         } else if (loadMapButton.isClicked()) {
+            saveProgress();
             game.setScreen(new LevelSelectScreen(game, this));
             return true;
 
@@ -570,13 +620,14 @@ public class GameScreen implements Screen {
         } else if (leaderboardButton.isClicked()) {
 
             game.setScreen(
-                new LeaderBoardScreen(game, this)
+                new LeaderBoardScreen(game, this,mapPath)
             );
 
             return true;
 
         } else if (exitButton.isClicked()) {
 
+            saveProgress();
             game.setScreen(
                 new MenuScreen(game)
             );

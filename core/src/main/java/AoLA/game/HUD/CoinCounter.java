@@ -23,9 +23,13 @@ public class CoinCounter {
     public void addCoin(){
         coins++;
     }
-    /**
-     * Returns the number of collected coins.
-     * @return collected coin count
+    /** Restores the collected coin count, clamping negative values to zero.
+     * @param value saved coin count
+     */
+    public void setCoins(int value) { coins = Math.max(0, value); }
+
+    /** Returns the collected coin count.
+     * @return current number of coins
      */
     public int getCoins(){
         return coins;
