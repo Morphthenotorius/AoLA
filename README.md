@@ -79,11 +79,11 @@ The work was collaborative; the responsibilities below describe the project's ma
 
 | Member | Main contribution |
 | --- | --- |
-| Faiq (`Faig0`) | Built and loaded maze levels, including the orbital station, and worked on map objects and doors. |
-| Məhəmməd (`morphthenotorius`) | Developed player movement, enemies and combat; integrated character sprites and animations. |
-| Kənan (`KenanAsgarli`) | Worked on collisions, key and door rules, enemy spawning and gameplay integration. |
+| Faig0| Built and loaded maze levels, including the orbital station, and worked on map objects and doors. |
+| morphthenotorius | Developed player movement, enemies and combat; integrated character sprites and animations. |
+| Kanan  | Worked on collisions, key and door rules, enemy spawning and gameplay integration. |
 | Aydın | Worked on rendering, camera and window behaviour, and the music and sound-effects system. |
-| Əkbər (`mnmdzad`) | Built screens and HUD, character selection and sprite work, settings, leaderboard, save integration and project documentation. |
+| mnmdzad | Built screens and HUD, character selection and sprite work, settings, leaderboard, save integration and project documentation. |
 
 ## Dependencies and acknowledgements
 
