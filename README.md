@@ -88,6 +88,4 @@ The work was collaborative; the responsibilities below describe the project's ma
 ## Dependencies and acknowledgements
 
 The core module uses libGDX and its FreeType extension. Desktop uses the libGDX LWJGL3 backend and desktop natives. Gradle plugins include Foojay Resolver and Construo; optional GraalVM support is disabled by default. See the Gradle files for exact dependencies.
-- Google Gemini assisted with sprite creation.
 - Additional artwork uses the [N3XUS Starter](https://n3xus.dev/) pack. Review its license and attribution/distribution requirements before publishing.
-- Verify attribution and redistribution permissions for all other art, fonts and audio before distribution.
