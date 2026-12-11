@@ -28,7 +28,7 @@ On Windows, use `gradlew.bat build` and `gradlew.bat lwjgl3:run`. The desktop ru
 | W, A, S, D or arrow keys | Move |
 | Left mouse button | Attack or select a menu item |
 | Escape | Pause or resume |
-| B | Activate Akber10's Hypertrix |
+| B | Activate Akber V's Hypertrix |
 | F11 | Toggle fullscreen |
 | Shift + movement keys | Sprint |
 
@@ -36,7 +36,7 @@ On Windows, use `gradlew.bat build` and `gradlew.bat lwjgl3:run`. The desktop ru
 
 1. Choose **Start**, browse the character selector, and select a character.
 2. Choose a level. **Play** starts a level, or **Continue** restores its saved progress when available. **New Game** clears that level's saved progress.
-3. Find keys to open their matching doors, collect coins, avoid traps and enemies, and reach the exit with a key.
+3. Find keys to open their matching doors, collect coins, avoid traps and enemies, and reach the exit with a key. Enemy spawn markers randomly choose among Skeleton, Ghost, Iron Knight, and Arcane Mage.
 
 The pause menu contains Resume, Load Map, Settings, Restart, Leaderboard, and Exit to Menu. Restart clears the current level's saved progress. Victory and game-over screens offer replay and a way back to the menu.
 
@@ -46,11 +46,11 @@ The HUD shows health, key count, coins, elapsed time and a character portrait. P
 
 The leaderboard keeps a separate best result for each map. A result is recorded on victory: more coins rank first, and a shorter time breaks a score tie. Map identity is based on the TMX file's contents; editing the file creates a new leaderboard identity. The previous global record is not migrated automatically.
 
-The current save stores progress per map: player position and health, coins, elapsed time, collected key IDs, character selection, and enemy types, positions and health. It saves when using **Exit to Menu** or **Load Map** from pause. Finish or lose the level to clear that level's save. Saving on direct window close is not implemented. Coin placements/visibility, trap phases, enemy behaviour state and an active Akber10 transformation or cooldown are not restored exactly. Enemy patrol points are recreated at their saved positions. New Game and Restart clear the selected map's progress.
+The current save stores progress per map: player position and health, coins, elapsed time, collected key IDs, character selection, and enemy types, positions and health. It saves when using **Exit to Menu** or **Load Map** from pause. Finish or lose the level to clear that level's save. Saving on direct window close is not implemented. Coin placements/visibility, trap phases, enemy behaviour state and an active Akber V transformation or cooldown are not restored exactly. Enemy patrol points are recreated at their saved positions. New Game and Restart clear the selected map's progress. Old saves for removed character forms fall back to Akber V.
 
 ## Characters and Hypertrix
 
-Choose Classic Akber, Akber10, or an individual form for testing. The selectable forms include Alpha Alien, Embercore, Titanor, Fangrage, Shadeveil, Shockcharge, Prismguard, Rushclaw, Howlstrike and Frostveil. Akber10 uses **B** to begin an activation animation and selects an available form randomly. A form lasts 15 seconds, followed by an 8-second recharge. The lower-left ring indicates the transformation or recharge state.
+Choose Akber V or an individual form for testing. The selectable forms are Alpha Alien, Embercore, Fangrage, Rushclaw and Howlstrike. Akber V uses **B** to begin an activation animation and selects an available form randomly. A form lasts 15 seconds, followed by an 8-second recharge. The lower-left ring indicates the transformation or recharge state.
 
 ## Settings
 

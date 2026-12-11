@@ -4,6 +4,8 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
 
+/** Owns background music and sound effects for the game.
+ */
 public class SoundManager {
 
     private boolean musicEnabled = true;
@@ -18,6 +20,8 @@ public class SoundManager {
     private Sound victorySound;
     private Sound gameOverSound;
 
+    /** Creates a sound manager instance.
+     */
     public SoundManager() {
 
         menuMusic = Gdx.audio.newMusic(
@@ -53,6 +57,8 @@ public class SoundManager {
         );
     }
 
+    /** Play game music.
+     */
     public void playGameMusic() {
 
         menuMusic.stop();
@@ -62,30 +68,44 @@ public class SoundManager {
         gameMusic.play();
     }
 
+    /** Stop game music.
+     */
     public void stopGameMusic() {
         gameMusic.stop();
     }
 
+    /** Play key sound.
+     */
     public void playKeySound() {
         if (effectsEnabled) keySound.play(0.5f);
     }
 
+    /** Play coin sound.
+     */
     public void playCoinSound() {
         if (effectsEnabled) coinSound.play(0.5f);
     }
 
+    /** Play damage sound.
+     */
     public void playDamageSound() {
         if (effectsEnabled) damageSound.play(0.5f);
     }
 
+    /** Play victory sound.
+     */
     public void playVictorySound() {
         if (effectsEnabled) victorySound.play(0.5f);
     }
 
+    /** Play game over sound.
+     */
     public void playGameOverSound() {
         if (effectsEnabled) gameOverSound.play(0.5f);
     }
 
+    /** Play pause music.
+     */
     public void playPauseMusic() {
 
         gameMusic.pause();
@@ -95,12 +115,16 @@ public class SoundManager {
         pauseMusic.play();
     }
 
+    /** Resume game music.
+     */
     public void resumeGameMusic() {
 
         pauseMusic.stop();
         gameMusic.play();
     }
 
+    /** Play menu music.
+     */
     public void playMenuMusic() {
 
         gameMusic.stop();
@@ -111,11 +135,15 @@ public class SoundManager {
         menuMusic.play();
     }
 
+    /** Stop menu music.
+     */
     public void stopMenuMusic() {
         menuMusic.stop();
     }
 
-    /** Enables or mutes all background music while preserving the current track. */
+    /** Enables or mutes all background music while preserving the current track.
+     * @param enabled whether music is enabled
+     */
     public void setMusicEnabled(boolean enabled) {
         musicEnabled = enabled;
         float volume = enabled ? 0.5f : 0f;
@@ -124,7 +152,9 @@ public class SoundManager {
         pauseMusic.setVolume(volume);
     }
 
-    /** Enables or mutes sound effects. */
+    /** Enables or mutes sound effects.
+     * @param enabled whether effects are enabled
+     */
     public void setEffectsEnabled(boolean enabled) {
         effectsEnabled = enabled;
         if (!enabled) {
@@ -136,9 +166,17 @@ public class SoundManager {
         }
     }
 
+    /** Checks whether music enabled.
+     * @return true when music is enabled
+     */
     public boolean isMusicEnabled() { return musicEnabled; }
+    /** Checks whether effects enabled.
+     * @return true when sound effects are enabled
+     */
     public boolean isEffectsEnabled() { return effectsEnabled; }
 
+    /** Dispose.
+     */
     public void dispose() {
 
         menuMusic.dispose();

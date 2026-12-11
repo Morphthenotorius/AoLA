@@ -24,13 +24,22 @@ import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
+/** Loads a Tiled maze and provides world, object and collision helpers.
+ */
 public class MazeMap implements Disposable {
+    /** Map path. */
     public static final String MAP_PATH = "maps/maze.tmx";
+    /** Walls layer. */
     public static final String WALLS_LAYER = "Walls";
+    /** Doors tile layer. */
     public static final String DOORS_TILE_LAYER = "Doors";
+    /** Keys object layer. */
     public static final String KEYS_OBJECT_LAYER = "triggersObjects";
+    /** Doors object layer. */
     public static final String DOORS_OBJECT_LAYER = "doorsObjects";
+    /** Player spawn name. */
     public static final String PLAYER_SPAWN_NAME = "PlayerSpawn";
+    /** Enemies object layer. */
     public static final String ENEMIES_OBJECT_LAYER = "enemiesObjects";
 
     private final TiledMap map;
@@ -52,9 +61,16 @@ public class MazeMap implements Disposable {
     private TextureRegion closedTrap;
     private TextureRegion openTrap;
 
+    /** Creates a maze map instance.
+     * @param batch sprite batch used for drawing
+     */
     public MazeMap(Batch batch) {
         this(batch, MAP_PATH);
     }
+    /** Creates a maze map instance.
+     * @param batch sprite batch used for drawing
+     * @param path asset path
+     */
     public MazeMap(Batch batch, String path) {
         map = new TmxMapLoader().load(path);
         int defaultCoinCount = "maps/orbital-station.tmx".equals(path) ? 12 : 0;
@@ -74,10 +90,16 @@ public class MazeMap implements Disposable {
         loadTraps();
     }
 
+    /** Spawn coins.
+     */
     public void spawnCoins() {
         spawnCoins(null);
     }
 
+    /** Update coin respawns.
+     * @param delta elapsed time in seconds
+     * @param playerBounds player collision bounds
+     */
     public void updateCoinRespawns(float delta, Rectangle playerBounds) {
         boolean needsRefill = false;
         for (TiledMapTileMapObject coin : randomCoins) {
@@ -200,10 +222,16 @@ public class MazeMap implements Disposable {
         }
     }
 
+    /** Returns traps.
+     * @return traps
+     */
     public Array<Trap> getTraps() {
         return traps;
     }
 
+    /** Render traps.
+     * @param batch sprite batch used for drawing
+     */
     public void renderTraps(Batch batch) {
         for (Trap trap : traps) {
             Rectangle bounds = trap.getBounds();
@@ -211,6 +239,9 @@ public class MazeMap implements Disposable {
         }
     }
 
+    /** Returns the centre of the exit rectangle.
+     * @return exit position
+     */
     public Vector2 getExitPosition() {
         MapLayer exitLayer = map.getLayers().get(KEYS_OBJECT_LAYER);
         if (exitLayer == null) {
@@ -226,6 +257,9 @@ public class MazeMap implements Disposable {
             exitBounds.y + exitBounds.height / 2f
         );
     }
+    /** Returns the player spawn position, or a default tile position when the marker is missing.
+     * @return player spawn
+     */
     public Vector2 getPlayerSpawn() {
         for (MapLayer layer : map.getLayers()) {
             MapObject obj = layer.getObjects().get(PLAYER_SPAWN_NAME);
@@ -257,29 +291,85 @@ public class MazeMap implements Disposable {
             coinTexture.dispose();
         }
     }
+    /** Checks whether the tile at the specified grid coordinates is solid.
+     * @param col tile column
+     * @param row tile row
+     * @return true if the tile is solid or outside the map
+     */
     public boolean isWallTile(int col, int row) {
         if (col < 0 || row < 0 || col >= widthTiles || row >= heightTiles) return true; // out of bounds blocks
         return walls[col][row];
     }
+    /** Checks whether a world position lies in a wall tile.
+     * @param x world x-coordinate
+     * @param y world y-coordinate
+     * @return true if the world position is blocked
+     */
     public boolean isWall(float x, float y) {
         return isWallTile(worldToCol(x), worldToRow(y));
     }
+    /** Converts a world x-coordinate to a tile column.
+     * @param x world x-coordinate
+     * @return tile column
+     */
     public int worldToCol(float x) { return (int) Math.floor(x / tileWidth); }
+    /** Converts a world y-coordinate to a tile row.
+     * @param y world y-coordinate
+     * @return tile row
+     */
     public int worldToRow(float y) { return (int) Math.floor(y / tileHeight); }
+    /** Tile to world x.
+     * @param col tile column
+     * @return world x-coordinate in pixels
+     */
     public float tileToWorldX(int col) { return col * tileWidth; }
+    /** Tile to world y.
+     * @param row tile row
+     * @return world y-coordinate in pixels
+     */
     public float tileToWorldY(int row) { return row * tileHeight; }
+    /** Returns map.
+     * @return map
+     */
     public TiledMap getMap() { return map; }
+    /** Returns renderer.
+     * @return renderer
+     */
     public OrthogonalTiledMapRenderer getRenderer() { return renderer; }
+    /** Returns width tiles.
+     * @return width tiles
+     */
     public int getWidthTiles() { return widthTiles; }
+    /** Returns height tiles.
+     * @return height tiles
+     */
     public int getHeightTiles() { return heightTiles; }
+    /** Returns tile width.
+     * @return tile width
+     */
     public int getTileWidth() { return tileWidth; }
+    /** Returns tile height.
+     * @return tile height
+     */
     public int getTileHeight() { return tileHeight; }
+    /** Returns width pixels.
+     * @return width pixels
+     */
     public int getWidthPixels() { return widthTiles * tileWidth; }
+    /** Returns height pixels.
+     * @return height pixels
+     */
     public int getHeightPixels() { return heightTiles * tileHeight; }
+    /** Render.
+     * @param camera camera used for rendering
+     */
     public void render(OrthographicCamera camera) {
         renderer.setView(camera);
         renderer.render();
     }
+    /** Render objects.
+     * @param batch sprite batch used for drawing
+     */
     public void renderObjects(Batch batch) {
         for (MapLayer layer : map.getLayers()) {
             if (!layer.isVisible() || ENEMIES_OBJECT_LAYER.equals(layer.getName())) {
@@ -295,10 +385,17 @@ public class MazeMap implements Disposable {
             }
         }
     }
+    /** Checks whether door opening.
+     * @param bounds world-space bounds
+     * @return true while the specified door is opening
+     */
     public boolean isDoorOpening(Rectangle bounds) {
         return openingDoors.containsKey(bounds);
     }
 
+    /** Start door opening.
+     * @param bounds world-space bounds
+     */
     public void startDoorOpening(Rectangle bounds) {
         if (openingDoors.containsKey(bounds)) {
             return;
@@ -325,6 +422,9 @@ public class MazeMap implements Disposable {
         }
     }
 
+    /** Update door animation.
+     * @param delta elapsed time in seconds
+     */
     public void updateDoorAnimation(float delta) {
         IdentityMap.Entries<Rectangle, DoorOpening> entries = openingDoors.entries();
         while (entries.hasNext()) {
@@ -334,12 +434,18 @@ public class MazeMap implements Disposable {
         }
     }
 
+    /** Render door animation.
+     * @param batch sprite batch used for drawing
+     */
     public void renderDoorAnimation(Batch batch) {
         for (DoorOpening opening : openingDoors.values()) {
             opening.render(batch);
         }
     }
 
+    /** Open door.
+     * @param doorBounds world-space door bounds
+     */
     public void openDoor(Rectangle doorBounds) {
         TiledMapTileLayer doorsLayer = (TiledMapTileLayer) map.getLayers().get(DOORS_TILE_LAYER);
         if (doorsLayer == null) {

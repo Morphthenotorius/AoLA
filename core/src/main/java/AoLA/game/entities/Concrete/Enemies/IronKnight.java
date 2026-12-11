@@ -6,8 +6,18 @@ import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
+/** An armoured knight enemy.
+ */
 public class IronKnight extends Enemy {
 
+    /** Creates a iron knight instance.
+     * @param startX starting x-coordinate
+     * @param startY starting y-coordinate
+     * @param endX ending x-coordinate
+     * @param endY ending y-coordinate
+     * @param target player targeted by the enemy
+     * @param collisionManager collision and movement manager
+     */
     public IronKnight(
         float startX,
         float startY,

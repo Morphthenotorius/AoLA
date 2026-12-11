@@ -15,6 +15,8 @@ import com.badlogic.gdx.math.Vector2;
 
 import java.util.List;
 
+/** Player movement, combat and animation shared by playable forms.
+ */
 public class Player extends Living implements Attacker {
     private static final float ATTACK_RANGE = 200f;
     private final Rectangle attackHitbox = new Rectangle();
@@ -33,16 +35,27 @@ public class Player extends Living implements Attacker {
     private float attackTime;
     private int nextAttack;
     private boolean impactProcessed;
+    /** Creates a player instance.
+     * @param x world x-coordinate
+     * @param y world y-coordinate
+     * @param collisionManager collision and movement manager
+     */
     public Player(float x, float y, CollisionManager collisionManager) {
         this(x, y, collisionManager, true);
     }
 
+    /** Creates a player instance.
+     * @param x world x-coordinate
+     * @param y world y-coordinate
+     * @param collisionManager collision and movement manager
+     * @param useAkberAttacks whether to load the player attack animations
+     */
     protected Player(float x, float y, CollisionManager collisionManager, boolean useAkberAttacks) {
         super(new Vector2(x, y), 250f, 100, 65f, 50f);
         this.collisionManager = collisionManager;
-        initPixelWalk("animations/akber_walk_v2.png");
-        initIdleSheet("animations/akber_idle.png");
-        initHurtSheet("animations/akber_hurt.png");
+        initPixelWalk("Akber_V/Akber_V.png");
+        initIdleSheet("Akber_V/Akber_V_idle.png");
+        initHurtSheet("Akber_V/Akber_V_hurt.png");
         attackAnimations = useAkberAttacks ? loadAttacks() : null;
     }
 
@@ -52,7 +65,7 @@ public class Player extends Living implements Attacker {
         Animation<TextureRegion>[][] animations = (Animation<TextureRegion>[][]) new Animation<?>[directions.length][];
         for (int i = 0; i < directions.length; i++) {
             animations[i] = createSheetAnimations(
-                loadPixelSheet("animations/akber_" + directions[i] + "_attacks.png"), false);
+                loadPixelSheet("Akber_V/Akber_V_" + directions[i] + "_attacks.png"), false);
             for (Animation<TextureRegion> animation : animations[i]) {
                 animation.setPlayMode(Animation.PlayMode.NORMAL);
             }
@@ -122,6 +135,10 @@ public class Player extends Living implements Attacker {
         }
     }
 
+    /** Load alien attacks.
+     * @param spritePath sprite sheet asset path
+     * @return directional attack animations
+     */
     protected Animation<TextureRegion>[] loadAlienAttacks(String spritePath) {
         String attackPath = spritePath.substring(0, spritePath.lastIndexOf('.')) + "_attack.png";
         Animation<TextureRegion>[] animations = createSheetAnimations(loadPixelSheet(attackPath), false);
@@ -131,6 +148,10 @@ public class Player extends Living implements Attacker {
         return animations;
     }
 
+    /** Select attack.
+     * @param direction facing direction
+     * @return selected attack animation, or null when unavailable
+     */
     protected Animation<TextureRegion> selectAttack(int direction) {
         if (attackAnimations == null) {
             return null;
@@ -140,14 +161,22 @@ public class Player extends Living implements Attacker {
         return attack;
     }
 
+    /** Checks whether attacking.
+     * @return true while an attack animation is active
+     */
     protected boolean isAttacking() {
         return currentAttack != null;
     }
 
+    /** Cancel attack.
+     */
     protected void cancelAttack() {
         currentAttack = null;
     }
 
+    /** Returns a sprite frame for the HUD portrait.
+     * @return hud portrait
+     */
     public TextureRegion getHudPortrait() {
         return walkRight.getKeyFrame(0f, false);
     }
@@ -155,7 +184,7 @@ public class Player extends Living implements Attacker {
      * @return internal texture path
      */
     public String getHudPortraitPath() {
-        return "hud/portraits/akber.png";
+        return "hud/portraits/Akber_V.png";
     }
 
     @Override
@@ -167,6 +196,12 @@ public class Player extends Living implements Attacker {
         return super.getCurrentFrame();
     }
 
+    /** Processes attack input and applies damage when the attack reaches its hit frame.
+     * @param pressed whether the attack input was pressed
+     * @param delta elapsed time in seconds
+     * @param targets potential attack targets
+     * @return true if damage was applied during this update
+     */
     public boolean handleAttackInput(boolean pressed, float delta, List<? extends Living> targets) {
         if (currentAttack == null) {
             if (!pressed || !canAttack()) {
@@ -217,6 +252,9 @@ public class Player extends Living implements Attacker {
             hurtAnimationTime = HURT_ANIMATION_DURATION;
         }
     }
+    /** Should animate idle.
+     * @return true if the player is idle and can animate
+     */
     protected boolean shouldAnimateIdle() {
         return !isMoving && !isAttacking() && hurtTimer <= 0f;
     }

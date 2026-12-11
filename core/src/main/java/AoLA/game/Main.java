@@ -20,34 +20,55 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
 /** {@link com.badlogic.gdx.ApplicationListener} implementation shared by all platforms. */
 public class Main extends Game {
-    public boolean akber10Selected = false;
+    /** Creates a Main instance. */
+    public Main() { }
+
+    /** Selected alien path. */
     public String selectedAlienPath = null;
+    /** World w. */
     public static final float WORLD_W = 640;
+    /** World h. */
     public static final float WORLD_H = 480;
+    /** Batch. */
     public SpriteBatch batch;
+    /** Shape renderer. */
     public ShapeRenderer shapeRenderer;
+    /** Trophy texture. */
     public Texture trophyTexture;
+    /** Sand watch texture. */
     public Texture sandWatchTexture;
+    /** Menu font. */
     public BitmapFont menuFont;
+    /** Camera. */
     public OrthographicCamera camera;
+    /** Viewport. */
     public Viewport viewport;
+    /** Button normal. */
     public NinePatch buttonNormal;
+    /** Title font. */
     public BitmapFont titleFont;
+    /** Button hover. */
     public NinePatch buttonHover;
+    /** Skull texture. */
     public Texture skullTexture;
+    /** Wings texture. */
     public Texture wingsTexture;
+    /** Ui panel. */
     public Texture uiPanel;
     private Texture buttonNormalTexture;
     private Texture buttonHoverTexture;
     private Preferences preferences;
     private int bestScore;
     private Preferences settings;
+    /** Saves. */
     public SaveManager saves;
+    /** Map leaderboard. */
     public MapLeaderboard mapLeaderboard;
     private int windowWidth = 1280;
     private int windowHeight = 720;
     private boolean fogEnabled;
 
+    /** Sound manager. */
     public SoundManager soundManager;
     private float bestTime;
     @Override
@@ -100,6 +121,10 @@ public class Main extends Game {
         fogEnabled = settings.getBoolean("fog", false);
         setScreen(new MenuScreen(this));
     }
+    /** Resize camera.
+     * @param width width in pixels
+     * @param height height in pixels
+     */
     public void resizeCamera(int width, int height) {
         if (width <= 0 || height <= 0) return;
         camera.setToOrtho(false, width, height);
@@ -107,32 +132,54 @@ public class Main extends Game {
         batch.setProjectionMatrix(camera.combined);
         shapeRenderer.setProjectionMatrix(camera.combined);
     }
+    /** Checks whether fog enabled.
+     * @return true when the condition is satisfied
+     */
     public boolean isFogEnabled() { return fogEnabled; }
 
+    /** Updates music enabled.
+     * @param enabled whether the setting is enabled
+     */
     public void setMusicEnabled(boolean enabled) {
         soundManager.setMusicEnabled(enabled);
         settings.putBoolean("music", enabled);
         settings.flush();
     }
 
+    /** Updates effects enabled.
+     * @param enabled whether the setting is enabled
+     */
     public void setEffectsEnabled(boolean enabled) {
         soundManager.setEffectsEnabled(enabled);
         settings.putBoolean("effects", enabled);
         settings.flush();
     }
 
+    /** Updates fog enabled.
+     * @param enabled whether the setting is enabled
+     */
     public void setFogEnabled(boolean enabled) {
         fogEnabled = enabled;
         settings.putBoolean("fog", enabled);
         settings.flush();
     }
 
+    /** Returns best score.
+     * @return best score
+     */
     public int getBestScore() {
         return bestScore;
     }
+    /** Returns best time.
+     * @return best time
+     */
     public float getBestTime() {
         return bestTime;
     }
+    /** Submit score.
+     * @param score coin score
+     * @param seconds elapsed time in seconds
+     */
     public void submitScore(int score, float seconds) {
         boolean moreCoins = score > bestScore;
         boolean sameCoinsFaster = score == bestScore && score > 0

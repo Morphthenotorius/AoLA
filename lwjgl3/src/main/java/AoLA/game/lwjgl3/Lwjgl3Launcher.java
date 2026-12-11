@@ -6,6 +6,12 @@ import AoLA.game.Main;
 
 /** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
+    /** Creates a Lwjgl3Launcher instance. */
+    public Lwjgl3Launcher() { }
+
+    /** Main.
+     * @param args command-line arguments
+     */
     public static void main(String[] args) {
         if (StartupHelper.startNewJvmIfRequired()) return; // This handles macOS support and helps on Windows.
         createApplication();

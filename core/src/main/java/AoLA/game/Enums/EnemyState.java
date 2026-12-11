@@ -1,5 +1,9 @@
 package AoLA.game.Enums;
 
+/** Behaviour states available to enemies.
+ */
 public enum EnemyState {
-    PATROL,CHASE,ATTACK
+    /** Following a patrol route. */ PATROL,
+    /** Pursuing the player. */ CHASE,
+    /** Attacking the player. */ ATTACK
 }
