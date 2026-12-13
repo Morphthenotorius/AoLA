@@ -6,18 +6,13 @@ import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
-/** An armoured knight enemy.
+/**
+ * An armored melee enemy using 4x4 sprite sheets.
+ *
  */
 public class IronKnight extends Enemy {
+    private static final float SPRITE_SIZE = 70f;
 
-    /** Creates a iron knight instance.
-     * @param startX starting x-coordinate
-     * @param startY starting y-coordinate
-     * @param endX ending x-coordinate
-     * @param endY ending y-coordinate
-     * @param target player targeted by the enemy
-     * @param collisionManager collision and movement manager
-     */
     public IronKnight(
         float startX,
         float startY,
@@ -26,35 +21,20 @@ public class IronKnight extends Enemy {
         Player target,
         CollisionManager collisionManager
     ) {
-        super(
-            startX,
-            startY,
-            endX,
-            endY,
-            65f,
-            140,
-            18,
-            "iron_knight",
-            target,
-            32f,
-            64f,
-            collisionManager,
-            true
-        );
-
-        initCombatSpecs(
-            280f,
-            380f,
-            65f,
-            1.5f
-        );
+        super(startX, startY, endX, endY, 65f, 140, 18, target, 32f, 64f, collisionManager);
+        initSheetCombat("knight");
+        initCombatSpecs(280f, 380f, 65f, 1.5f);
         setRequiresLineOfSight(true);
     }
+
     @Override
     protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
-        float spriteSize = 70f;
-        batch.draw(frame, position.x + (width - spriteSize) / 2f,
-            position.y, spriteSize, spriteSize);
+        batch.draw(
+            frame,
+            position.x + (width - SPRITE_SIZE) / 2f,
+            position.y,
+            SPRITE_SIZE,
+            SPRITE_SIZE
+        );
     }
-
 }

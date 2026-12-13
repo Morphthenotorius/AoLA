@@ -13,6 +13,7 @@ import AoLA.game.entities.Concrete.Player;
 import AoLA.game.entities.Concrete.Enemies.IronKnight;
 import AoLA.game.entities.Concrete.Enemies.Skeleton;
 import AoLA.game.managers.CollisionManager;
+import AoLA.game.managers.ParticleManager;
 import AoLA.game.rules.GameRules;
 import AoLA.game.rules.SaveManager;
 import AoLA.game.world.MazeMap;
@@ -42,6 +43,7 @@ import java.util.Random;
 public class GameScreen implements Screen {
 
     private List<Enemy> enemies;
+    private ParticleManager particleManager;
 
     private static final float EXIT_REACH_DISTANCE = 48f;
 
@@ -110,7 +112,7 @@ public class GameScreen implements Screen {
     public GameScreen(Main game, String mapPath) {
         this.game = game;
         this.mapPath = mapPath;
-
+        particleManager = new ParticleManager();
         MenuButton.applySkin(
             pauseButtons,
             game.buttonNormal,
@@ -378,7 +380,24 @@ public class GameScreen implements Screen {
 
             maze.updateDoorAnimation(delta);
             player.update(delta);
+            particleManager.update(delta);
+
             boolean attackPressed = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
+            if (player.handleAttackInput(attackPressed, delta, enemies)) {
+                cameraShake.shake(2f, 0.12f);
+                for (Enemy enemy : enemies) {
+                    if (enemy.isAlive() && enemy.isHurt()) {
+                        float hitX = enemy.getPosition().x + enemy.getWidth() / 2f;
+                        float hitY = enemy.getPosition().y + enemy.getHeight() / 2f;
+                        particleManager.spawnMeleeHit(
+                            hitX,
+                            hitY,
+                            hitX - player.getCenterX(),
+                            hitY - player.getCenterY()
+                        );
+                    }
+                }
+            }
             if (player.handleAttackInput(attackPressed, delta, enemies)) {
                 cameraShake.shake(2f, 0.12f);
             }
@@ -517,6 +536,8 @@ public class GameScreen implements Screen {
         for (Enemy enemy : enemies) {
             enemy.render(game.batch);
         }
+
+        particleManager.render(game.batch);
 
         doorArrow.render(
             game.batch,
@@ -778,6 +799,10 @@ public class GameScreen implements Screen {
         if (doorArrow != null) {
             doorArrow.dispose();
             doorArrow = null;
+        }
+
+        if(particleManager != null){
+            particleManager.dispose();
         }
 
         if (maze != null) {
