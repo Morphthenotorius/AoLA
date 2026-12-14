@@ -12,6 +12,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 
+/** Base class for enemy movement, combat and animation.
+ */
 public abstract class Enemy extends Living {
 
     private static final float PLAYER_KNOCKBACK = 420f;
@@ -26,12 +28,18 @@ public abstract class Enemy extends Living {
 
     private Vector2 currentPatrolTarget;
 
+    /** Detection radius. */
     protected float detectionRadius;
+    /** Lose sight radius. */
     protected float loseSightRadius;
+    /** Attack range. */
     protected float attackRange;
 
+    /** Attack damage. */
     protected int attackDamage;
+    /** Attack cooldown. */
     protected float attackCooldown;
+    /** Attack timer. */
     protected float attackTimer;
 
     private boolean hasAttackAnimations = false;
@@ -51,6 +59,21 @@ public abstract class Enemy extends Living {
     private Animation<TextureRegion> attackLeft;
     private Animation<TextureRegion> attackRight;
 
+    /** Creates a enemy instance.
+     * @param startX starting x-coordinate
+     * @param startY starting y-coordinate
+     * @param endX ending x-coordinate
+     * @param endY ending y-coordinate
+     * @param speed movement speed
+     * @param maxHealth maximum health
+     * @param attackDamage attack damage value
+     * @param enemyName enemy name value
+     * @param target player targeted by the enemy
+     * @param width width in pixels
+     * @param height height in pixels
+     * @param collisionManager collision and movement manager
+     * @param useNewSpriteFormat use new sprite format value
+     */
     public Enemy(
         float startX,
         float startY,
@@ -185,6 +208,20 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Creates a enemy instance.
+     * @param startX starting x-coordinate
+     * @param startY starting y-coordinate
+     * @param endX ending x-coordinate
+     * @param endY ending y-coordinate
+     * @param speed movement speed
+     * @param maxHealth maximum health
+     * @param attackDamage attack damage value
+     * @param enemyName enemy name value
+     * @param target player targeted by the enemy
+     * @param width width in pixels
+     * @param height height in pixels
+     * @param collisionManager collision and movement manager
+     */
     public Enemy(
         float startX,
         float startY,
@@ -248,6 +285,7 @@ public abstract class Enemy extends Living {
         executeState(delta);
     }
 
+    /** Loads the mummy attack animations. */
     @SuppressWarnings("unchecked")
     protected void initMummyAttacks() {
         String[] directions = {"down", "left", "right", "up"};
@@ -262,6 +300,9 @@ public abstract class Enemy extends Living {
         hasAttackAnimations = true;
     }
 
+    /** Init hurt sheet.
+     * @param path asset path
+     */
     protected void initHurtSheet(String path) {
         hurtAnimations = createSheetAnimations(loadPixelSheet(path), false);
         for (Animation<TextureRegion> animation : hurtAnimations) {
@@ -269,6 +310,9 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Checks whether stunned.
+     * @return true while the enemy is stunned
+     */
     public boolean isStunned() {
         return stunTimer > 0f;
     }
@@ -290,6 +334,9 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Checks whether reacting to damage.
+     * @return true while the damage reaction is active
+     */
     public boolean isReactingToDamage() {
         return hurtTimer > 0f;
     }
@@ -441,6 +488,9 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Returns current state.
+     * @return current state
+     */
     public EnemyState getCurrentState() {
         return currentState;
     }
@@ -604,6 +654,12 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Init combat specs.
+     * @param detectionRadius enemy detection radius
+     * @param loseSightRadius distance at which the enemy loses its target
+     * @param attackRange maximum attack range
+     * @param attackCooldown delay between attacks in seconds
+     */
     protected void initCombatSpecs(float detectionRadius, float loseSightRadius, float attackRange, float attackCooldown) {
 
         this.detectionRadius = detectionRadius;
@@ -612,6 +668,9 @@ public abstract class Enemy extends Living {
         this.attackCooldown = attackCooldown;
     }
 
+    /** Updates requires line of sight.
+     * @param required whether line of sight is required
+     */
     protected void setRequiresLineOfSight(boolean required) {
         this.requiresLineOfSight = required;
     }

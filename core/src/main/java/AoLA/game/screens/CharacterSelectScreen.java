@@ -23,10 +23,10 @@ public class CharacterSelectScreen extends ScreenAdapter {
     private final MenuButton back = new MenuButton("Back", Color.WHITE);
     private final MenuButton[] buttons = {left, right, select, back};
     private final Alien[] aliens = Alien.all();
-    private final Texture[] textures = new Texture[2 + aliens.length];
-    private final TextureRegion[] portraits = new TextureRegion[2 + aliens.length];
-    private final String[] names = new String[2 + aliens.length];
-    private final String[] paths = new String[2 + aliens.length];
+    private final Texture[] textures = new Texture[1 + aliens.length];
+    private final TextureRegion[] portraits = new TextureRegion[1 + aliens.length];
+    private final String[] names = new String[1 + aliens.length];
+    private final String[] paths = new String[1 + aliens.length];
     private int selected;
 
     /** Creates the screen.
@@ -36,14 +36,14 @@ public class CharacterSelectScreen extends ScreenAdapter {
     public CharacterSelectScreen(Main game, Screen previous) {
         this.game = game;
         this.previous = previous;
-        selected = game.akber10Selected ? 1 : 0;
+        selected = 0;
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
-        names[0] = "Classic Akber"; names[1] = "Akber10";
-        paths[0] = "animations/akber_walk_v2.png"; paths[1] = "akber10/akber10.png";
+        names[0] = "Akber V";
+        paths[0] = "Akber_V/Akber_V.png";
         for (int i = 0; i < aliens.length; i++) {
-            names[i + 2] = aliens[i].getName();
-            paths[i + 2] = aliens[i].getSpritePath();
-            if (paths[i + 2].equals(game.selectedAlienPath)) selected = i + 2;
+            names[i + 1] = aliens[i].getName();
+            paths[i + 1] = aliens[i].getSpritePath();
+            if (paths[i + 1].equals(game.selectedAlienPath)) selected = i + 1;
         }
         for (int i = 0; i < paths.length; i++) {
             if (!Gdx.files.internal(paths[i]).exists()) continue;
@@ -83,8 +83,7 @@ public class CharacterSelectScreen extends ScreenAdapter {
             selected = (selected + (goLeft ? -1 : 1) + names.length) % names.length;
         } else if (select.isClicked() || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
             if (portraits[selected] != null) {
-                game.akber10Selected = selected == 1;
-                game.selectedAlienPath = selected >= 2 ? paths[selected] : null;
+                game.selectedAlienPath = selected >= 1 ? paths[selected] : null;
                 game.setScreen(new LevelSelectScreen(game, this));
                 return;
             }
@@ -106,7 +105,7 @@ public class CharacterSelectScreen extends ScreenAdapter {
             MenuButton.drawCentered(game.batch, game.menuFont, "Coming Soon", 0.55f * scale,
                 center, panelY + panelHeight * 0.58f);
         }
-        String label = selected == 1 ? "Akber10 / Hypertrix" : names[selected];
+        String label = selected == 0 ? "Akber V / Hypertrix" : names[selected];
         MenuButton.drawCentered(game.batch, game.menuFont, label,
             fittedScale(label, 0.52f * scale, panelWidth * 0.74f), center, panelY + panelHeight * 0.40f);
         for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);

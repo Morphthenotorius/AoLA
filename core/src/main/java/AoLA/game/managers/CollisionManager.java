@@ -12,16 +12,29 @@ import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
+/** Handles movement, line of sight and interactions with map objects.
+ */
 public class CollisionManager {
     private static final float CORNER_PADDING = 1f;
     private final MazeMap maze;
     private final GameRules gameRules;
     private final Runnable onKeyCollected;
+    /** Creates a collision manager instance.
+     * @param maze current maze
+     * @param gameRules current game rules
+     * @param onKeyCollected callback invoked when a key is collected
+     */
     public CollisionManager(MazeMap maze, GameRules gameRules, Runnable onKeyCollected) {
         this.maze = maze;
         this.gameRules = gameRules;
         this.onKeyCollected = onKeyCollected;
     }
+    /** Attempts to move an entity while respecting wall and door collisions.
+     * @param character entity affected by this operation
+     * @param amountX requested horizontal movement
+     * @param amountY requested vertical movement
+     * @return true if the entity changed position
+     */
     public boolean move(Living character,float amountX, float amountY){
         Vector2 position = character.getPosition();
         float startX =position.x;
@@ -35,6 +48,11 @@ public class CollisionManager {
         character.setPosition(position);
         return position.x != startX || position.y != startY;
     }
+    /** Has line of sight.
+     * @param first first entity
+     * @param second second entity
+     * @return true if no wall blocks the segment between the entities
+     */
     public boolean hasLineOfSight(Living first, Living second) {
         float startX = first.getCenterX();
         float startY = first.getCenterY();
@@ -59,6 +77,11 @@ public class CollisionManager {
         }
         return true;
     }
+    /** Checks whether an attack is unobstructed by walls and locked doors.
+     * @param attacker attacking entity
+     * @param target player targeted by the enemy
+     * @return true if no wall or locked door blocks the attack
+     */
     public boolean canReachWithAttack(Living attacker, Living target) {
         if (!hasLineOfSight(attacker, target)) {
             return false;
@@ -76,6 +99,8 @@ public class CollisionManager {
         }
         return true;
     }
+    /** Restores collected key visibility and opens unlocked doors.
+     */
     public void restoreCollectedKeys() {
         MapLayer layer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
         for (MapObject key : layer.getObjects()) {
@@ -87,6 +112,9 @@ public class CollisionManager {
         openUnlockedDoors(false);
     }
 
+    /** Collects keys touched by the character and unlocks matching doors.
+     * @param character entity affected by this operation
+     */
     public void collectKeys(Living character) {
         MapLayer keysLayer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
         Rectangle characterBounds = character.getBounds();
@@ -106,6 +134,10 @@ public class CollisionManager {
             }
         }
     }
+    /** Collects visible coins touched by the character.
+     * @param character entity affected by this operation
+     * @return number of coins collected
+     */
     public int collectCoins(Living character) {
         MapLayer coinsLayer = maze.getMap().getLayers().get(MazeMap.KEYS_OBJECT_LAYER);
         Rectangle characterBounds = character.getBounds();

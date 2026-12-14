@@ -1,6 +1,6 @@
 package AoLA.game.HUD;
 
-import AoLA.game.entities.Concrete.Akber10;
+import AoLA.game.entities.Concrete.Akber_V;
 import AoLA.game.entities.Concrete.Player;
 import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.graphics.Color;
@@ -125,7 +125,7 @@ public class HUD {
         }
         batch.setColor(Color.WHITE);
 
-        if (player instanceof Akber10) drawHypertrix(batch, (Akber10) player, x + 54f, y + 54f);
+        if (player instanceof Akber_V) drawHypertrix(batch, (Akber_V) player, x + 54f, y + 54f);
         font.getData().setScale(0.50f);
         font.setColor(Color.WHITE);
         font.draw(batch, Math.round(health) + "%", bar.x + bar.width * 0.45f,
@@ -201,7 +201,7 @@ public class HUD {
      * @param cx horizontal center
      * @param cy vertical center
      */
-    private void drawHypertrix(SpriteBatch batch, Akber10 akber, float cx, float cy) {
+    private void drawHypertrix(SpriteBatch batch, Akber_V akber, float cx, float cy) {
         final int segments = 48;
         boolean recharging = akber.isRecharging();
         float progress = recharging ? akber.getRechargeProgress()

@@ -1,5 +1,6 @@
 package AoLA.game.screens;
 
+import AoLA.game.entities.Concrete.Akber_V;
 import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
@@ -7,13 +8,9 @@ import AoLA.game.Trap;
 import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Enemies.Ghost;
-import AoLA.game.entities.Concrete.Enemies.Goblin;
 import AoLA.game.entities.Abstract.EnemyFactory;
 import AoLA.game.entities.Concrete.Player;
-import AoLA.game.entities.Concrete.Enemies.Zombie;
-import AoLA.game.entities.Concrete.Enemies.Bat;
 import AoLA.game.entities.Concrete.Enemies.IronKnight;
-import AoLA.game.entities.Concrete.Enemies.Mummy;
 import AoLA.game.entities.Concrete.Enemies.Skeleton;
 import AoLA.game.managers.CollisionManager;
 import AoLA.game.rules.GameRules;
@@ -165,8 +162,7 @@ public class GameScreen implements Screen {
 
         SaveManager.Snapshot saved = game.saves.loadState(mapPath);
         if (saved != null) {
-            game.akber10Selected = saved.akber10;
-            game.selectedAlienPath = saved.alienPath;
+            game.selectedAlienPath = AoLA.game.entities.Concrete.aliens.Alien.restoreSpritePath(saved.alienPath);
         }
         maze = new MazeMap(game.batch, mapPath);
         maze.spawnCoins();
@@ -194,9 +190,7 @@ public class GameScreen implements Screen {
 
         player = game.selectedAlienPath != null
             ? new AoLA.game.entities.Concrete.AlienTestPlayer(spawn.x, spawn.y, collisionManager, game.selectedAlienPath)
-            : game.akber10Selected
-            ? new AoLA.game.entities.Concrete.Akber10(spawn.x, spawn.y, collisionManager)
-            : new Player(spawn.x, spawn.y, collisionManager);
+            : new Akber_V(spawn.x, spawn.y, collisionManager);
 
         camera.position.set(
             spawn.x,
@@ -220,10 +214,7 @@ public class GameScreen implements Screen {
         enemies = new ArrayList<>();
         cameraShake = new CameraShake();
 
-        List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(
-            Skeleton::new, Mummy::new, IronKnight::new, Bat::new,
-            ArcaneMage::new, Goblin::new, Zombie::new, Ghost::new
-        );
+        List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(Skeleton::new, IronKnight::new, ArcaneMage::new, Ghost::new);
         Random random = new Random();
 
         // Enemy spawn layer
@@ -255,12 +246,8 @@ public class GameScreen implements Screen {
                 EnemyFactory<? extends Enemy> factory;
                 switch (data.type) {
                     case "Skeleton": factory = Skeleton::new; break;
-                    case "Mummy": factory = Mummy::new; break;
                     case "IronKnight": factory = IronKnight::new; break;
-                    case "Bat": factory = Bat::new; break;
                     case "ArcaneMage": factory = ArcaneMage::new; break;
-                    case "Goblin": factory = Goblin::new; break;
-                    case "Zombie": factory = Zombie::new; break;
                     case "Ghost": factory = Ghost::new; break;
                     default: continue;
                 }
@@ -280,7 +267,7 @@ public class GameScreen implements Screen {
         state.health = player.getHealth();
         state.coins = hud.getScore();
         state.elapsed = hud.getTimer().getElapsedSeconds();
-        state.akber10 = game.akber10Selected;
+        state.akber10 = game.selectedAlienPath == null;
         state.alienPath = game.selectedAlienPath;
         for (Enemy enemy : enemies) {
             SaveManager.EnemyData data = new SaveManager.EnemyData();
