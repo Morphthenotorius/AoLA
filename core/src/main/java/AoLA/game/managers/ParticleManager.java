@@ -16,6 +16,18 @@ public class ParticleManager {
         float length;
         float rotation;
         final Color color = new Color();
+
+        public Particle(float x, float y, float vx,float vy, float maxLife, float size, float length, float rotation){
+            this.x = x;
+            this.y = y;
+            this.vx = vx;
+            this.vy = vy;
+            this.life = maxLife;
+            this.maxLife = maxLife;
+            this.size = size;
+            this.length = length;
+            this.rotation = rotation;
+        }
     }
 
     private final Array<Particle> activeParticles = new Array<>();
@@ -32,37 +44,31 @@ public class ParticleManager {
     public void spawnMeleeHit(float x, float y, float dirX, float dirY) {
         float baseAngle = MathUtils.atan2(dirY, dirX);
 
-        // 1. Zərbə nöqtəsində 0.09 saniyəlik kəskin ağ çarpaz cızıq
         for (int i = 0; i < 2; i++) {
-            Particle slash = new Particle();
-            slash.x = x;
-            slash.y = y;
-            slash.maxLife = 0.09f;
-            slash.life = slash.maxLife;
-            slash.size = 3f;
-            slash.length = 26f;
-            slash.rotation = baseAngle * MathUtils.radiansToDegrees + (i == 0 ? 35f : -35f);
+            float slashAngle;
+            if (i == 0) {
+                slashAngle = baseAngle * MathUtils.radiansToDegrees + 35f;
+            } else {
+                slashAngle = baseAngle * MathUtils.radiansToDegrees - 35f;
+            }
+
+            Particle slash = new Particle(x, y, 0f, 0f, 0.09f, 3f, 26f, slashAngle);
             slash.color.set(Color.WHITE);
             activeParticles.add(slash);
         }
 
-        // 2. Zərbə istiqamətində sıçrayan ağ və al-qırmızı zolaqlar
         for (int i = 0; i < 8; i++) {
-            Particle streak = new Particle();
-            streak.x = x;
-            streak.y = y;
-
             float angle = baseAngle + MathUtils.random(-0.6f, 0.6f);
             float speed = MathUtils.random(180f, 340f);
 
-            streak.vx = MathUtils.cos(angle) * speed;
-            streak.vy = MathUtils.sin(angle) * speed;
-            streak.maxLife = MathUtils.random(0.10f, 0.18f);
-            streak.life = streak.maxLife;
-            streak.size = MathUtils.random(2.5f, 4f);
-            streak.length = MathUtils.random(10f, 18f);
-            streak.rotation = angle * MathUtils.radiansToDegrees;
+            float vx = MathUtils.cos(angle) * speed;
+            float vy = MathUtils.sin(angle) * speed;
+            float maxLife = MathUtils.random(0.10f, 0.18f);
+            float size = MathUtils.random(2.5f, 4f);
+            float length = MathUtils.random(10f, 18f);
+            float rotation = angle * MathUtils.radiansToDegrees;
 
+            Particle streak = new Particle(x, y, vx, vy, maxLife, size, length, rotation);
             if (i % 2 == 0) {
                 streak.color.set(1f, 0.15f, 0.2f, 1f);
             } else {
@@ -71,6 +77,61 @@ public class ParticleManager {
             activeParticles.add(streak);
         }
     }
+
+    public void spawnSwingArc(float x, float y, float dirX, float dirY) {
+        float baseAngle = MathUtils.atan2(dirY, dirX);
+
+        // getCenterY() ayaq hizasındadır, +24f ilə yumruq hizasına qaldırırıq
+        float startX = x + dirX * 28f;
+        float startY = y + 24f + dirY * 22f;
+
+        float perpX = -dirY;
+        float perpY = dirX;
+
+        for (int i = 0; i < 3; i++) {
+            float offset;
+            float front;
+            float speed;
+            float lineLength;
+            float size;
+            float alpha;
+
+            if (i == 0) {
+                offset = -7f;
+                front = -4f;
+                speed = 150f;
+                lineLength = 22f;
+                size = 2f;
+                alpha = 0.55f;
+            } else if (i == 1) {
+                offset = 0f;
+                front = 6f;
+                speed = 195f;
+                lineLength = 34f;
+                size = 2.6f;
+                alpha = 0.78f;
+            } else {
+                offset = 7f;
+                front = -4f;
+                speed = 150f;
+                lineLength = 22f;
+                size = 2f;
+                alpha = 0.55f;
+            }
+
+            float posX = startX + dirX * front + perpX * offset;
+            float posY = startY + dirY * front + perpY * offset;
+            float vx = dirX * speed;
+            float vy = dirY * speed;
+            float rotation = baseAngle * MathUtils.radiansToDegrees;
+
+            Particle wind = new Particle(posX, posY, vx, vy, 0.13f, size, lineLength, rotation);
+            wind.color.set(0.85f, 0.94f, 1f, alpha);
+
+            activeParticles.add(wind);
+        }
+    }
+
     public void update(float delta) {
         for (int i = activeParticles.size - 1; i >= 0; i--) {
             Particle p = activeParticles.get(i);
@@ -96,7 +157,7 @@ public class ParticleManager {
         }
 
         for (Particle p : activeParticles) {
-            float alpha = p.life / p.maxLife;
+            float alpha = (p.life / p.maxLife) * p.color.a;
             float currentLength = p.length * (0.5f + 0.5f * alpha);
 
             batch.setColor(p.color.r, p.color.g, p.color.b, alpha);

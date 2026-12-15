@@ -314,6 +314,9 @@ public abstract class Living {
         return position;
     }
 
+    public Direction getCurrentDirection() {
+        return currentDirection;
+    }
     public void setPosition(Vector2 position) {
         this.position.set(position);
         updateBounds();

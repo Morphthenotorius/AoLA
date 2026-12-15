@@ -16,8 +16,10 @@ import com.badlogic.gdx.math.Vector2;
 import java.util.List;
 
 public class Player extends Living implements Attacker {
-    private static final float ATTACK_RANGE = 200f;
+    private static final float ATTACK_RANGE = 28f;
     private static final float SPRITE_HEIGHT = 78f;
+    private static final float ATTACK_SPRITE_SCALE = 0.92f;
+    private static final float ATTACK_Y_OFFSET = 4f;
     private static final float HURT_ANIMATION_DURATION = 0.5f;
     private static final float IDLE_FRAME_SECONDS = 0.24f;
     private static final int[] IDLE_RISE = {0, 1, 2, 1};
@@ -26,11 +28,14 @@ public class Player extends Living implements Attacker {
     private static final float MAX_STAMINA = 100f;
     private static final float STAMINA_DRAIN = 35f;
     private static final float STAMINA_REGEN = 22f;
+    private static final float PUNCH_DURATION = 0.24f;
+    private static final float PUNCH_LUNGE_SPEED = 140f;
 
+    private final AttackStats attackStats = new AttackStats(0.26f, 15, 500f);
     private final CollisionManager collisionManager;
     private final Rectangle attackHitbox = new Rectangle();
-    private final AttackStats attackStats = new AttackStats(0.35f, 8, 500f);
 
+    private Runnable onSwing;
     private Animation<TextureRegion>[] idleAnimations;
     private Animation<TextureRegion>[] hurtAnimations;
     private final Animation<TextureRegion>[][] attackAnimations;
@@ -56,7 +61,12 @@ public class Player extends Living implements Attacker {
         initPixelWalk("Akber_V/Akber_V.png");
         initIdleSheet("Akber_V/Akber_V_idle.png");
         initHurtSheet("Akber_V/Akber_V_hurt.png");
-        this.attackAnimations = useAkberAttacks ? loadAttacks() : null;
+
+        if (useAkberAttacks) {
+            this.attackAnimations = loadAttacks();
+        } else {
+            this.attackAnimations = null;
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -144,7 +154,7 @@ public class Player extends Living implements Attacker {
         return attack;
     }
 
-    protected boolean isAttacking() {
+    public boolean isAttacking() {
         return currentAttack != null;
     }
 
@@ -164,6 +174,18 @@ public class Player extends Living implements Attacker {
         return "hud/portraits/Akber_V.png";
     }
 
+    private int getPunchFrameIndex() {
+        if (attackTime < 0.04f) {
+            return 0;
+        } else if (attackTime < 0.08f) {
+            return 1;
+        } else if (attackTime < 0.17f) {
+            return 2;
+        } else {
+            return 3;
+        }
+    }
+
     @Override
     protected TextureRegion getCurrentFrame() {
         TextureRegion hurt = getHurtFrame();
@@ -171,7 +193,9 @@ public class Player extends Living implements Attacker {
             return hurt;
         }
         if (currentAttack != null) {
-            return currentAttack.getKeyFrame(attackTime);
+            Object[] frames = currentAttack.getKeyFrames();
+            int index = Math.min(getPunchFrameIndex(), frames.length - 1);
+            return (TextureRegion) frames[index];
         }
         if (!isMoving && idleAnimations != null) {
             return idleAnimations[getIdleDirection()].getKeyFrame(idleTime, true);
@@ -184,8 +208,12 @@ public class Player extends Living implements Attacker {
             if (!pressed || !canAttack()) {
                 return false;
             }
+
             currentAttack = selectAttack(getIdleDirection());
             if (currentAttack == null) {
+                if (onSwing != null) {
+                    onSwing.run();
+                }
                 return attack(targets);
             }
             attackTime = 0f;
@@ -195,12 +223,31 @@ public class Player extends Living implements Attacker {
         }
 
         attackTime += delta;
+
+        if (attackTime >= 0.03f && attackTime <= 0.11f) {
+            float lungeStep = PUNCH_LUNGE_SPEED * delta;
+            if (currentDirection == Direction.RIGHT) {
+                collisionManager.move(this, lungeStep, 0f);
+            } else if (currentDirection == Direction.LEFT) {
+                collisionManager.move(this, -lungeStep, 0f);
+            } else if (currentDirection == Direction.UP) {
+                collisionManager.move(this, 0f, lungeStep);
+            } else if (currentDirection == Direction.DOWN) {
+                collisionManager.move(this, 0f, -lungeStep);
+            }
+            updateBounds();
+        }
+
         boolean hit = false;
-        if (!impactProcessed && currentAttack.getKeyFrameIndex(attackTime) >= 3) {
+        if (!impactProcessed && attackTime >= 0.08f) {
             impactProcessed = true;
+            if (onSwing != null) {
+                onSwing.run();
+            }
             hit = attack(targets);
         }
-        if (currentAttack.isAnimationFinished(attackTime)) {
+
+        if (attackTime >= PUNCH_DURATION) {
             currentAttack = null;
         }
         return hit;
@@ -219,14 +266,26 @@ public class Player extends Living implements Attacker {
     @Override
     protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
         float spriteWidth = SPRITE_HEIGHT * frame.getRegionWidth() / frame.getRegionHeight();
-        float spriteX = position.x + (width - spriteWidth) / 2f;
-
         float spriteHeight = SPRITE_HEIGHT;
-        if (shouldAnimateIdle() && idleAnimations == null) {
+        float drawY = position.y;
+
+        if (currentAttack != null) {
+            float scale = getAttackScale();
+            spriteWidth *= scale;
+            spriteHeight *= scale;
+            drawY += getAttackYOffset();
+        } else if (!isMoving && idleAnimations != null) {
+            float scale = getIdleScale();
+            spriteWidth *= scale;
+            spriteHeight *= scale;
+            drawY += getIdleYOffset();
+        } else if (shouldAnimateIdle() && idleAnimations == null) {
             int idleFrame = (int) (idleTime / IDLE_FRAME_SECONDS) % IDLE_RISE.length;
             spriteHeight += IDLE_RISE[idleFrame];
         }
-        batch.draw(frame, spriteX, position.y, spriteWidth, spriteHeight);
+
+        float spriteX = position.x + (width - spriteWidth) / 2f;
+        batch.draw(frame, spriteX, drawY, spriteWidth, spriteHeight);
     }
 
     @Override
@@ -328,7 +387,13 @@ public class Player extends Living implements Attacker {
             moveY *= diagonal;
         }
 
-        float currentSpeed = sprinting ? speed * SPRINT_MULTIPLIER : speed;
+        float currentSpeed;
+        if (sprinting) {
+            currentSpeed = speed * SPRINT_MULTIPLIER;
+        } else {
+            currentSpeed = speed;
+        }
+
         if (moveX != 0f) {
             collisionManager.move(this, moveX * currentSpeed * delta, 0f);
         }
@@ -339,9 +404,17 @@ public class Player extends Living implements Attacker {
         float actualX = position.x - startX;
         float actualY = position.y - startY;
         if (Math.abs(actualX) > 0.001f && Math.abs(actualY) <= 0.001f) {
-            currentDirection = actualX < 0f ? Direction.LEFT : Direction.RIGHT;
+            if (actualX < 0f) {
+                currentDirection = Direction.LEFT;
+            } else {
+                currentDirection = Direction.RIGHT;
+            }
         } else if (Math.abs(actualY) > 0.001f && Math.abs(actualX) <= 0.001f) {
-            currentDirection = actualY < 0f ? Direction.DOWN : Direction.UP;
+            if (actualY < 0f) {
+                currentDirection = Direction.DOWN;
+            } else {
+                currentDirection = Direction.UP;
+            }
         }
 
         float distance = Vector2.dst(startX, startY, position.x, position.y);
@@ -373,6 +446,10 @@ public class Player extends Living implements Attacker {
         }
     }
 
+    public void setOnSwing(Runnable onSwing) {
+        this.onSwing = onSwing;
+    }
+
     public float getStamina() {
         return stamina;
     }
@@ -383,5 +460,21 @@ public class Player extends Living implements Attacker {
 
     public boolean isSprinting() {
         return sprinting;
+    }
+
+    protected float getIdleScale() {
+        return 1f;
+    }
+
+    protected float getIdleYOffset() {
+        return 0f;
+    }
+
+    protected float getAttackScale() {
+        return ATTACK_SPRITE_SCALE;
+    }
+
+    protected float getAttackYOffset() {
+        return ATTACK_Y_OFFSET;
     }
 }

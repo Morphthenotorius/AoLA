@@ -25,10 +25,33 @@ public class AlienTestPlayer extends Player {
         attacks = loadAlienAttacks(spritePath);
     }
 
-    @Override public String getHudPortraitPath() { return portraitPath; }
+    @Override
+    public String getHudPortraitPath() {
+        return portraitPath;
+    }
 
     @Override
     protected Animation<TextureRegion> selectAttack(int direction) {
         return attacks[direction];
+    }
+
+    @Override
+    protected float getIdleScale() {
+        return 0.90f;
+    }
+
+    @Override
+    protected float getIdleYOffset() {
+        return 4f;
+    }
+
+    @Override
+    protected float getAttackScale() {
+        return 1f;
+    }
+
+    @Override
+    protected float getAttackYOffset() {
+        return 0f;
     }
 }
