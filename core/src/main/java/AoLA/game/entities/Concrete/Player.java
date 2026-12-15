@@ -308,9 +308,14 @@ public class Player extends Living implements Attacker {
         for (Living target : targets) {
             if (target != this && target.isAlive() && target.getBounds().overlaps(attackHitbox)
                 && collisionManager.canReachWithAttack(this, target)) {
+                int oldHealth = target.getHealth();
+
                 target.takeDamage(attackStats.getDamage());
-                target.applyKnockback(position, attackStats.getKnockbackForce());
-                hit = true;
+
+                if (target.getHealth() < oldHealth) {
+                    target.applyKnockback(position, attackStats.getKnockbackForce());
+                    hit = true;
+                }
             }
         }
         return hit;

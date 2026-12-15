@@ -381,9 +381,9 @@ public class GameScreen implements Screen {
             boolean attackPressed = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
             if (player.handleAttackInput(attackPressed, delta, enemies)) {
                 cameraShake.shake(2f, 0.12f);
+                game.soundManager.playEnemyHitSound();
             }
             updateTraps(delta);
-
             int collectedCoins =
                 collisionManager.collectCoins(player);
 
