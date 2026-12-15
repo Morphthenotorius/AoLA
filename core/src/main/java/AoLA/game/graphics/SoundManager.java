@@ -16,7 +16,8 @@ public class SoundManager {
 
     private Sound keySound;
     private Sound coinSound;
-    private Sound damageSound;
+    private Sound[] damageSounds;
+    private Sound[] enemyHitSounds;
     private Sound victorySound;
     private Sound gameOverSound;
 
@@ -27,6 +28,18 @@ public class SoundManager {
         menuMusic = Gdx.audio.newMusic(
             Gdx.files.internal("audio/music/menu.ogg")
         );
+
+        damageSounds = new Sound[] {
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/damage.wav")),
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/damage_2.wav")),
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/damage_3.wav"))
+        };
+
+        enemyHitSounds = new Sound[] {
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/enemy_hit.wav")),
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/enemy_hit_2.wav")),
+            Gdx.audio.newSound(Gdx.files.internal("audio/sfx/enemy_hit_3.wav"))
+        };
 
         gameMusic = Gdx.audio.newMusic(
             Gdx.files.internal("audio/music/gameplay.ogg")
@@ -44,10 +57,6 @@ public class SoundManager {
             Gdx.files.internal("audio/sfx/coin.wav")
         );
 
-        damageSound = Gdx.audio.newSound(
-            Gdx.files.internal("audio/sfx/damage.wav")
-        );
-
         victorySound = Gdx.audio.newSound(
             Gdx.files.internal("audio/sfx/victory.wav")
         );
@@ -62,7 +71,8 @@ public class SoundManager {
     public void playGameMusic() {
 
         menuMusic.stop();
-
+        pauseMusic.stop();
+        gameMusic.stop();
         gameMusic.setLooping(true);
         gameMusic.setVolume(musicEnabled ? 0.5f : 0f);
         gameMusic.play();
@@ -88,8 +98,19 @@ public class SoundManager {
 
     /** Play damage sound.
      */
+    /** Plays a random player damage sound. */
     public void playDamageSound() {
-        if (effectsEnabled) damageSound.play(0.5f);
+        if (effectsEnabled) {
+            int random = com.badlogic.gdx.math.MathUtils.random(0, 2);
+            damageSounds[random].play(0.5f);
+        }
+    }
+    /** Plays a random enemy hit sound. */
+    public void playEnemyHitSound() {
+        if (effectsEnabled) {
+            int random = com.badlogic.gdx.math.MathUtils.random(0, 2);
+            enemyHitSounds[random].play(0.5f);
+        }
     }
 
     /** Play victory sound.
@@ -160,7 +181,8 @@ public class SoundManager {
         if (!enabled) {
             keySound.stop();
             coinSound.stop();
-            damageSound.stop();
+            for (Sound sound : damageSounds) {sound.stop();}
+            for (Sound sound : enemyHitSounds) {sound.stop();}
             victorySound.stop();
             gameOverSound.stop();
         }
@@ -182,10 +204,10 @@ public class SoundManager {
         menuMusic.dispose();
         gameMusic.dispose();
         pauseMusic.dispose();
-
+        for (Sound sound : damageSounds) {sound.dispose();}
+        for (Sound sound : enemyHitSounds) {sound.dispose();}
         keySound.dispose();
         coinSound.dispose();
-        damageSound.dispose();
         victorySound.dispose();
         gameOverSound.dispose();
     }

@@ -419,7 +419,6 @@ public class GameScreen implements Screen {
                 cameraShake.shake(0.6f, 0.05f);
             }
             updateTraps(delta);
-
             int collectedCoins =
                 collisionManager.collectCoins(player);
 
