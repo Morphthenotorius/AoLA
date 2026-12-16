@@ -9,9 +9,13 @@ import com.badlogic.gdx.audio.Sound;
 public class SoundManager {
 
     private boolean musicEnabled = true;
+    private float musicVolume = 1f;
     private boolean effectsEnabled = true;
     private Music menuMusic;
     private Music gameMusic;
+    private Sound omnitrixTransformSound;
+    private Sound omnitrixPowerDownSound;
+    private Sound omnitrixReadySound;
     private Music pauseMusic;
 
     private Sound keySound;
@@ -34,6 +38,18 @@ public class SoundManager {
             Gdx.audio.newSound(Gdx.files.internal("audio/sfx/damage_2.wav")),
             Gdx.audio.newSound(Gdx.files.internal("audio/sfx/damage_3.wav"))
         };
+
+        omnitrixTransformSound = Gdx.audio.newSound(
+            Gdx.files.internal("audio/sfx/omnitrix_transform.wav")
+        );
+
+        omnitrixPowerDownSound = Gdx.audio.newSound(
+            Gdx.files.internal("audio/sfx/omnitrix_power_down.wav")
+        );
+
+        omnitrixReadySound = Gdx.audio.newSound(
+            Gdx.files.internal("audio/sfx/omnitrix_ready.wav")
+        );
 
         enemyHitSounds = new Sound[] {
             Gdx.audio.newSound(Gdx.files.internal("audio/sfx/enemy_hit.wav")),
@@ -74,7 +90,7 @@ public class SoundManager {
         pauseMusic.stop();
         gameMusic.stop();
         gameMusic.setLooping(true);
-        gameMusic.setVolume(musicEnabled ? 0.5f : 0f);
+        gameMusic.setVolume(musicEnabled ? 0.5f * musicVolume : 0f);
         gameMusic.play();
     }
 
@@ -112,6 +128,26 @@ public class SoundManager {
             enemyHitSounds[random].play(0.5f);
         }
     }
+    /** Plays the transformation sound. */
+    public void playOmnitrixTransformSound() {
+        if (effectsEnabled) {
+            omnitrixTransformSound.play(0.5f);
+        }
+    }
+
+    /** Plays the sound when the transformation ends. */
+    public void playOmnitrixPowerDownSound() {
+        if (effectsEnabled) {
+            omnitrixPowerDownSound.play(0.5f);
+        }
+    }
+
+    /** Plays the sound when the Omnitrix is ready again. */
+    public void playOmnitrixReadySound() {
+        if (effectsEnabled) {
+            omnitrixReadySound.play(0.5f);
+        }
+    }
 
     /** Play victory sound.
      */
@@ -132,7 +168,7 @@ public class SoundManager {
         gameMusic.pause();
 
         pauseMusic.setLooping(true);
-        pauseMusic.setVolume(musicEnabled ? 0.5f : 0f);
+        pauseMusic.setVolume(musicEnabled ? 0.5f * musicVolume : 0f);
         pauseMusic.play();
     }
 
@@ -152,7 +188,7 @@ public class SoundManager {
         pauseMusic.stop();
 
         menuMusic.setLooping(true);
-        menuMusic.setVolume(musicEnabled ? 0.5f : 0f);
+        menuMusic.setVolume(musicEnabled ? 0.5f * musicVolume : 0f);
         menuMusic.play();
     }
 
@@ -167,11 +203,24 @@ public class SoundManager {
      */
     public void setMusicEnabled(boolean enabled) {
         musicEnabled = enabled;
-        float volume = enabled ? 0.5f : 0f;
+        float volume = enabled ? 0.5f * musicVolume : 0f;
         menuMusic.setVolume(volume);
         gameMusic.setVolume(volume);
         pauseMusic.setVolume(volume);
     }
+
+    /** Changes the music level from 0 (silent) to 1 (full).
+     * @param volume requested music level
+     */
+    public void setMusicVolume(float volume) {
+        musicVolume = Math.max(0f, Math.min(1f, volume));
+        setMusicEnabled(musicVolume > 0f);
+    }
+
+    /** Returns the selected music level.
+     * @return music level between zero and one
+     */
+    public float getMusicVolume() { return musicVolume; }
 
     /** Enables or mutes sound effects.
      * @param enabled whether effects are enabled
@@ -181,6 +230,9 @@ public class SoundManager {
         if (!enabled) {
             keySound.stop();
             coinSound.stop();
+            omnitrixTransformSound.stop();
+            omnitrixPowerDownSound.stop();
+            omnitrixReadySound.stop();
             for (Sound sound : damageSounds) {sound.stop();}
             for (Sound sound : enemyHitSounds) {sound.stop();}
             victorySound.stop();
@@ -202,6 +254,9 @@ public class SoundManager {
     public void dispose() {
 
         menuMusic.dispose();
+        omnitrixTransformSound.dispose();
+        omnitrixPowerDownSound.dispose();
+        omnitrixReadySound.dispose();
         gameMusic.dispose();
         pauseMusic.dispose();
         for (Sound sound : damageSounds) {sound.dispose();}

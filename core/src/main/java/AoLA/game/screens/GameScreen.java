@@ -24,7 +24,6 @@ import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
@@ -64,10 +63,13 @@ public class GameScreen implements Screen {
     private HUD hud;
     private DoorArrow doorArrow;
 
-    private final Texture pauseUiTexture;
     private final TextureRegion pausePanel;
 
     private boolean paused = false;
+
+    private boolean omnitrixRechargePending = false;
+
+    private boolean timeoutSoundPlayed = false;
 
     private final MenuButton resumeButton =
         new MenuButton("Resume", new Color(0.16f, 0.48f, 0.24f, 1f));
@@ -119,26 +121,13 @@ public class GameScreen implements Screen {
             game.buttonHover
         );
 
-        pauseUiTexture = new Texture(
-            Gdx.files.internal("FreeHorrorUi.png")
-        );
-
-        pauseUiTexture.setFilter(
-            Texture.TextureFilter.Nearest,
-            Texture.TextureFilter.Nearest
-        );
-
-        pausePanel = new TextureRegion(
-            pauseUiTexture,
-            128,
-            132,
-            64,
-            72
-        );
+        pausePanel = new TextureRegion(game.uiPanel);
     }
 
     /** Initializes or resets the selected map and gameplay resources. */
     private void startGame() {
+
+        omnitrixRechargePending = false;
 
         if (player != null) {
             player.dispose();
@@ -377,9 +366,48 @@ public class GameScreen implements Screen {
         if (!paused) {
 
             int healthBefore = player.getHealth();
-
             maze.updateDoorAnimation(delta);
-            player.update(delta);
+
+            if (player instanceof Akber_V) {
+                Akber_V akber = (Akber_V) player;
+
+                boolean wasActivating = akber.isActivatingOmnitrix();
+                boolean wasTransformed = akber.isTransformed();
+                boolean wasRecharging = akber.isRecharging();
+                // 2 seconds before the timeout
+                if (wasTransformed
+                    && !timeoutSoundPlayed
+                    && akber.getFormTime() <= 3f + delta) {
+
+                    game.soundManager.playOmnitrixPowerDownSound();
+                    timeoutSoundPlayed = true;
+                }
+
+                player.update(delta);
+
+                // Transforming sound
+                if (!wasActivating && akber.isActivatingOmnitrix()) {
+                    game.soundManager.playOmnitrixTransformSound();
+                }
+
+                // Alien Time Out
+                if (wasTransformed && !akber.isTransformed()) {
+                    timeoutSoundPlayed = false;
+                    omnitrixRechargePending = true;
+                }
+                // The Watch is going to be ready once more
+                if (omnitrixRechargePending
+                    && wasRecharging
+                    && !akber.isRecharging()) {
+
+                    game.soundManager.playOmnitrixReadySound();
+                    omnitrixRechargePending = false;
+                    timeoutSoundPlayed = false;
+                }
+            } else {
+                player.update(delta);
+            }
+
             particleManager.update(delta);
 
             boolean wasAttacking = player.isAttacking();
@@ -401,7 +429,7 @@ public class GameScreen implements Screen {
                 }
             }
 
-// Zərbə təzə başlayıbsa (boşluğa vursa belə) yüngül hava izi və mikro-titrəyiş ver
+// Add a light swing trail and camera shake when an attack begins, even if it misses.
             if (!wasAttacking && player.isAttacking()) {
                 float dirX = 0f;
                 float dirY = 0f;
@@ -594,7 +622,7 @@ public class GameScreen implements Screen {
     private void drawFog() {
         float centerX = player.getCenterX();
         float centerY = player.getCenterY();
-        float radius = 220f;
+        float radius = 180f;
         float outerRadius = (camera.viewportWidth + camera.viewportHeight) * camera.zoom * 2f;
         game.shapeRenderer.setProjectionMatrix(camera.combined);
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
@@ -827,6 +855,5 @@ public class GameScreen implements Screen {
             maze = null;
         }
 
-        pauseUiTexture.dispose();
     }
 }

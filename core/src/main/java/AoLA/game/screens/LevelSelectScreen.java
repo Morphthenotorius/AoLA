@@ -67,7 +67,18 @@ public class LevelSelectScreen extends ScreenAdapter {
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
         float scale = MenuButton.scaleFor(width, height);
-        float top = MenuButton.layoutColumn(buttons, width, height);
+        float panelWidth = Math.min(400f, width * 0.90f);
+        float panelHeight = Math.min(490f, height * 0.92f);
+        float panelX = (width - panelWidth) / 2f;
+        float panelY = (height - panelHeight) / 2f;
+        float buttonWidth = Math.min(220f, panelWidth * 0.65f);
+        float buttonHeight = Math.min(43f, panelHeight * 0.09f);
+        float gap = Math.min(11f, panelHeight * 0.025f);
+        float top = panelY + panelHeight * 0.72f;
+        for (int i = 0; i < buttons.length; i++) {
+            buttons[i].setBounds(width / 2f, top - buttonHeight / 2f - i * (buttonHeight + gap),
+                buttonWidth, buttonHeight);
+        }
         if (previous.isClicked() && maps.length > 0) {
             selected = (selected + maps.length - 1) % maps.length;
             error = null;
@@ -105,10 +116,17 @@ public class LevelSelectScreen extends ScreenAdapter {
         play.setText(maps.length > 0 && game.saves.hasProgress(maps[selected].path()) ? "Continue" : "Play");
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
+        game.drawMenuBackground(delta, width, height);
+        game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         String title = maps.length == 0 ? "No maps found" : maps[selected].nameWithoutExtension();
-        MenuButton.drawCentered(game.batch, game.menuFont, title, scale, width / 2f, top + 55f * scale);
+        float titleScale = 0.55f * scale;
+        game.menuFont.getData().setScale(titleScale);
+        float titleWidth = new com.badlogic.gdx.graphics.g2d.GlyphLayout(game.menuFont, title).width;
+        if (titleWidth > panelWidth * 0.78f) titleScale *= panelWidth * 0.78f / titleWidth;
+        MenuButton.drawCentered(game.batch, game.menuFont, title, titleScale, width / 2f,
+            panelY + panelHeight * 0.85f);
         if (error != null) {
-            MenuButton.drawCentered(game.batch, game.menuFont, error, 0.55f * scale, width / 2f, top + 25f * scale);
+            MenuButton.drawCentered(game.batch, game.menuFont, error, 0.55f * scale, width / 2f, panelY + panelHeight * 0.78f);
         }
         for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
         game.batch.end();

@@ -12,7 +12,7 @@ public class ArcaneMage extends Enemy {
 
     public ArcaneMage(float startX, float startY, float endX, float endY, Player target, CollisionManager collisionManager) {
         super(startX, startY, endX, endY, 55f, 100, 20, target, 32f, 64f, collisionManager);
-        initSheetCombat("mage");
+        initSheetCombat("arcane_mage", "mage");
         initCombatSpecs(320f, 420f, 70f, 2.0f);
         setRequiresLineOfSight(true);
     }

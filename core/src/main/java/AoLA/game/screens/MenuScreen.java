@@ -70,6 +70,7 @@ public class MenuScreen implements Screen {
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         float panelX = (width - panelWidth) / 2f;
         game.batch.begin();
+        game.drawMenuBackground(delta, width, height);
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         game.batch.end();
         game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);

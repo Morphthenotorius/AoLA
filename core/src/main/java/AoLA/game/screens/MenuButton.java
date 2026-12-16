@@ -11,7 +11,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Rectangle;
 /** Lays out and draws an interactive menu button. */
 public class MenuButton {
-    private static final Color TEXT_COLOR = new Color(0.88f, 0.80f, 0.78f, 1f);
+    private static final Color TEXT_COLOR = new Color(0.94f, 0.96f, 1f, 1f);
     private String text;
     private final Color color;
     private final Rectangle bounds = new Rectangle();
@@ -104,14 +104,18 @@ public class MenuButton {
             NinePatch patch = isHovered() ? hoverPatch : normalPatch;
             patch.draw(batch, bounds.x, bounds.y, bounds.width, bounds.height);
         }
-        font.getData().setScale(scale*0.5f);
+        font.getData().setScale(scale * 0.5f);
         font.setColor(TEXT_COLOR);
         GlyphLayout layout = new GlyphLayout(font, text);
+        if (layout.width > bounds.width * 0.84f && layout.width > 0f) {
+            font.getData().setScale(scale * 0.5f * bounds.width * 0.84f / layout.width);
+            layout.setText(font, text);
+        }
         font.draw(
             batch,
             text,
             bounds.x + (bounds.width - layout.width) / 2f,
-            bounds.y + (bounds.height + layout.height) / 2f + 2f
+            bounds.y + (bounds.height + layout.height) / 2f
         );
     }
     /**

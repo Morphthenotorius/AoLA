@@ -28,6 +28,7 @@ public class HUD {
 
     private final Texture pixel;
     private final Texture portraitRim;
+    private final Texture hudFrame;
     private final Texture hypertrixIcon;
     private final Player player;
     private final BitmapFont font;
@@ -59,6 +60,8 @@ public class HUD {
         pixel = new Texture(image);
         image.dispose();
         portraitRim = createPortraitRim();
+        hudFrame = new Texture(Gdx.files.internal("hud/hud_frame.png"));
+        hudFrame.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
         hypertrixIcon = createHypertrixIcon();
 
         Set<Integer> ids = new HashSet<>();
@@ -99,13 +102,45 @@ public class HUD {
         previousFontColor.set(font.getColor());
 
         float health = healthBar.getHealth();
-        float frameY = top - 88f;
-        keyIndicator.setKeyCount(keyCount);
-        keyIndicator.render(batch, left, frameY, health);
-        keyIndicator.getBarRect(left, frameY, health, bar);
-        healthBar.render(batch, bar);
 
-        keyIndicator.getPortraitRect(left, frameY, health, portraitRect);
+        float frameWidth = 400f;
+        float frameHeight = frameWidth * hudFrame.getHeight() / hudFrame.getWidth();
+
+        float frameX = left;
+        float frameY = top - frameHeight;
+
+        batch.setColor(Color.WHITE);
+        batch.draw(hudFrame, frameX, frameY, frameWidth, frameHeight);
+
+        keyIndicator.setKeyCount(keyCount);
+        keyIndicator.renderFrameKeys(
+            batch, frameX, frameY, frameWidth, frameHeight, health
+        );
+
+        healthBar.renderFrameBars(
+            batch,
+            frameX,
+            frameY,
+            frameWidth,
+            frameHeight,
+            player.getStamina(),
+            player.getMaxStamina()
+        );
+
+// The Location of the profile
+        portraitRect.set(
+            frameX + frameWidth * 0.065f,
+            frameY + frameHeight * 0.17f,
+            frameWidth * 0.23f,
+            frameWidth * 0.23f
+        );
+// The Location Of Health percentage
+        bar.set(
+            frameX + frameWidth * 0.36f,
+            frameY + frameHeight * 0.43f,
+            frameWidth * 0.56f,
+            frameHeight * 0.09f
+        );
         String basePortraitPath = player.getHudPortraitPath();
         String suffix = health <= 20f ? "_low" : health <= 50f ? "_middle" : "";
         String portraitPath = basePortraitPath.replace(".png", suffix + ".png");
@@ -117,7 +152,6 @@ public class HUD {
             portraits.put(portraitPath, portrait);
         }
         batch.setColor(Color.WHITE);
-        batch.draw(portraitRim, portraitRect.x, portraitRect.y, portraitRect.width, portraitRect.height);
         if (portrait != null) {
             float inset = portraitRect.width * 0.055f;
             batch.draw(portrait, portraitRect.x + inset, portraitRect.y + inset,
@@ -128,8 +162,6 @@ public class HUD {
         if (player instanceof Akber_V) drawHypertrix(batch, (Akber_V) player, x + 54f, y + 54f);
         font.getData().setScale(0.50f);
         font.setColor(Color.WHITE);
-        font.draw(batch, Math.round(health) + "%", bar.x + bar.width * 0.45f,
-            bar.y + bar.height * 0.70f);
 
         font.setColor(Color.WHITE);
         coinCounter.render(batch, right + 16f, top - 39f, 24f, 24f);
@@ -144,7 +176,7 @@ public class HUD {
      * @return texture owned by the HUD
      */
     private Texture loadCircularPortrait(String path) {
-        Pixmap source = new Pixmap(Gdx.files.internal(path));
+        Pixmap source = loadPortraitSource(path);
         Pixmap masked = new Pixmap(source.getWidth(), source.getHeight(), Pixmap.Format.RGBA8888);
         masked.setBlending(Pixmap.Blending.None);
         float cx = source.getWidth() / 2f, cy = source.getHeight() / 2f;
@@ -159,6 +191,65 @@ public class HUD {
         source.dispose();
         masked.dispose();
         return texture;
+    }
+
+    /** Loads a character's portrait for the current health tier.
+     * @param path original portrait asset path
+     * @return pixmap owned by the caller
+     */
+    private Pixmap loadPortraitSource(String path) {
+        String[] names = {"Akber_V", "AlphaAlien", "Embercore", "Fangrage", "Howlstrike", "Rushclaw"};
+        String name = path.substring(path.lastIndexOf('/') + 1).replace("_middle", "").replace("_low", "").replace(".png", "");
+        int row = -1;
+        for (int i = 0; i < names.length; i++) {
+            if (names[i].equals(name)) {
+                row = i;
+                break;
+            }
+        }
+        if (row < 0 || !Gdx.files.internal("hud/portraits_bust.png").exists()) {
+            return new Pixmap(Gdx.files.internal(path));
+        }
+
+        int column = path.endsWith("_low.png") ? 2 : path.endsWith("_middle.png") ? 1 : 0;
+        Pixmap sheet = new Pixmap(Gdx.files.internal("hud/portraits_bust.png"));
+        int[] columnEdges = {0, 335, 665, 1024};
+        int left = columnEdges[column] * sheet.getWidth() / 1024;
+        int right = columnEdges[column + 1] * sheet.getWidth() / 1024;
+        int[] rowTop = {0, 294, 556, 819, 1055, 1290};
+        int[] rowBottom = {288, 550, 815, 1048, 1283, 1528};
+        int top = rowTop[row] * sheet.getHeight() / 1536;
+        int bottom = rowBottom[row] * sheet.getHeight() / 1536;
+        int minX = right, minY = bottom, maxX = left, maxY = top;
+        for (int py = top; py < bottom; py++) {
+            for (int px = left; px < right; px++) {
+                if ((sheet.getPixel(px, py) & 0xff) >= 190) {
+                    minX = Math.min(minX, px);
+                    minY = Math.min(minY, py);
+                    maxX = Math.max(maxX, px + 1);
+                    maxY = Math.max(maxY, py + 1);
+                }
+            }
+        }
+        if (maxX > minX && maxY > minY) {
+            left = minX;
+            right = maxX;
+            top = minY;
+            bottom = maxY;
+        }
+        int sourceWidth = right - left;
+        int sourceHeight = bottom - top;
+        int size = 256;
+        float scale = Math.min(size * 0.98f / sourceWidth, size * 0.98f / sourceHeight);
+        int drawWidth = Math.round(sourceWidth * scale);
+        int drawHeight = Math.round(sourceHeight * scale);
+        Pixmap portrait = new Pixmap(size, size, Pixmap.Format.RGBA8888);
+        portrait.setBlending(Pixmap.Blending.None);
+        portrait.setFilter(Pixmap.Filter.NearestNeighbour);
+        portrait.drawPixmap(sheet, left, top, sourceWidth, sourceHeight,
+            (size - drawWidth) / 2, Math.round((size - drawHeight) * 0.20f), drawWidth, drawHeight);
+        sheet.dispose();
+        return portrait;
     }
 
     /** Creates a pixel-art circular outline for the transparent portraits.
@@ -250,6 +341,7 @@ public class HUD {
         portraitRim.dispose();
         hypertrixIcon.dispose();
         healthBar.dispose();
+        hudFrame.dispose();
         keyIndicator.dispose();
         for (Texture portrait : portraits.values()) portrait.dispose();
         coinCounter.dispose();

@@ -106,7 +106,7 @@ public abstract class Enemy extends Living {
             starTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             pixmap.dispose();
         }
-    return starTexture;
+        return starTexture;
     }
 
     private void drawStunStars(SpriteBatch batch){
@@ -128,12 +128,16 @@ public abstract class Enemy extends Living {
         }
     }
 
-    /** Loads 4x4 walk, attack, and hurt sheets (for ArcaneMage, IronKnight). */
-    protected void initSheetCombat(String sheetName) {
-        initPixelWalk("animations/" + sheetName + "_walk.png");
+    /** Loads 4x4 walk, attack, and hurt sheets (for ArcaneMage, IronKnight).
+     * @param folderName folder under enemy_asset (e.g. "iron_knight")
+     * @param sheetName sheet file prefix (e.g. "knight")
+     */
+    protected void initSheetCombat(String folderName, String sheetName) {
+        String basePath = "enemy_asset/" + folderName;
+        initPixelWalk(basePath + "/walk/" + sheetName + "_walk.png");
 
         Animation<TextureRegion>[] attacks = createSheetAnimations(
-            loadPixelSheet("animations/" + sheetName + "_attack.png"),
+            loadPixelSheet(basePath + "/attack/" + sheetName + "_attack.png"),
             false
         );
         for (Animation<TextureRegion> anim : attacks) {
@@ -146,7 +150,7 @@ public abstract class Enemy extends Living {
         hasAttackAnimations = true;
 
         hurtAnimations = createSheetAnimations(
-            loadPixelSheet("animations/" + sheetName + "_hurt.png"),
+            loadPixelSheet(basePath + "/hurt/" + sheetName + "_hurt.png"),
             false
         );
         for (Animation<TextureRegion> anim : hurtAnimations) {
@@ -200,15 +204,15 @@ public abstract class Enemy extends Living {
         updateCombatEffects(delta);
         updateKnockback(delta, collisionManager);
 
-            if (isStunned()) {
-                stunOrbitTime += delta * 5f;
-                stunTimer = Math.max(0f, stunTimer - delta);
-                if (!isStunned()) {
-                    health = maxHealth;
-                    stunOrbitTime = 0f;
-                }
-                return;
+        if (isStunned()) {
+            stunOrbitTime += delta * 5f;
+            stunTimer = Math.max(0f, stunTimer - delta);
+            if (!isStunned()) {
+                health = maxHealth;
+                stunOrbitTime = 0f;
             }
+            return;
+        }
 
         if (hurtTimer > 0f) {
             stopAnimation();

@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
+/** Player character with timed alien transformations and Omnitrix recharge. */
 public class Akber_V extends Player {
     private static final float ACTIVATION_DURATION = 0.56f;
     private static final float FORM_DURATION = 15f;
@@ -37,6 +38,11 @@ public class Akber_V extends Player {
     private float formTime;
     private float cooldown;
 
+    /** Creates Akber at a world position.
+     * @param x initial horizontal position
+     * @param y initial vertical position
+     * @param collisionManager world collision handler
+     */
     public Akber_V(float x, float y, CollisionManager collisionManager) {
         super(x, y, collisionManager);
         if (Gdx.files.internal("Akber_V/Akber_V.png").exists()) {
@@ -174,6 +180,9 @@ public class Akber_V extends Player {
         return formPortraitPath;
     }
 
+    /** Returns the proportion of transformation time remaining.
+     * @return remaining form time divided by its duration, or zero in human form
+     */
     public float getFormProgress() {
         if (formAnimations == null) {
             return 0f;
@@ -181,14 +190,35 @@ public class Akber_V extends Player {
         return formTime / FORM_DURATION;
     }
 
+    /** Checks whether an alien form is active.
+     * @return true while transformed
+     */
     public boolean isTransformed() {
         return formAnimations != null;
     }
+    /** Returns the remaining alien transformation time.
+     * @return remaining time in seconds
+     */
+    public float getFormTime() {
+        return formTime;
+    }
+    /** Checks whether the Omnitrix activation animation is playing.
+     * @return true while activating
+     */
+    public boolean isActivatingOmnitrix() {
+        return activationTime >= 0f;
+    }
 
+    /** Checks whether the Omnitrix is recharging.
+     * @return true while the cooldown is positive
+     */
     public boolean isRecharging() {
         return cooldown > 0f;
     }
 
+    /** Returns how much of the recharge has completed.
+     * @return recharge progress between zero and one
+     */
     public float getRechargeProgress() {
         float progress = 1f - (cooldown / RECHARGE_DURATION);
         return Math.max(0f, Math.min(1f, progress));

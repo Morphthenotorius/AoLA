@@ -15,6 +15,7 @@ import com.badlogic.gdx.math.Vector2;
 
 import java.util.List;
 
+/** Controls player movement, stamina, attacks, animations and damage reactions. */
 public class Player extends Living implements Attacker {
     private static final float ATTACK_RANGE = 28f;
     private static final float SPRITE_HEIGHT = 78f;
@@ -154,6 +155,9 @@ public class Player extends Living implements Attacker {
         return attack;
     }
 
+    /** Checks whether an attack animation is active.
+     * @return true while attacking
+     */
     public boolean isAttacking() {
         return currentAttack != null;
     }
@@ -166,10 +170,16 @@ public class Player extends Living implements Attacker {
         return !isMoving && !isAttacking() && hurtTimer <= 0f;
     }
 
+    /** Returns a fallback portrait frame for the HUD.
+     * @return the first right-facing walking frame
+     */
     public TextureRegion getHudPortrait() {
         return walkRight.getKeyFrame(0f, false);
     }
 
+    /** Returns the HUD portrait asset path.
+     * @return internal portrait path
+     */
     public String getHudPortraitPath() {
         return "hud/portraits/Akber_V.png";
     }
@@ -455,14 +465,23 @@ public class Player extends Living implements Attacker {
         this.onSwing = onSwing;
     }
 
+    /** Returns current sprint stamina.
+     * @return remaining stamina
+     */
     public float getStamina() {
         return stamina;
     }
 
+    /** Returns the maximum sprint stamina.
+     * @return maximum stamina
+     */
     public float getMaxStamina() {
         return MAX_STAMINA;
     }
 
+    /** Checks whether the player is currently sprinting.
+     * @return true while sprinting
+     */
     public boolean isSprinting() {
         return sprinting;
     }
