@@ -12,6 +12,7 @@ import AoLA.game.entities.Abstract.EnemyFactory;
 import AoLA.game.entities.Concrete.Player;
 import AoLA.game.entities.Concrete.Enemies.IronKnight;
 import AoLA.game.entities.Concrete.Enemies.Skeleton;
+import AoLA.game.graphics.FogRenderer;
 import AoLA.game.managers.CollisionManager;
 import AoLA.game.managers.ParticleManager;
 import AoLA.game.rules.GameRules;
@@ -565,7 +566,7 @@ public class GameScreen implements Screen {
         game.batch.end();
 
         if (game.isFogEnabled()) {
-            drawFog();
+            FogRenderer.render(game.shapeRenderer, camera,game.camera, player.getCenterX(), player.getCenterY());
         }
 
     }
@@ -588,34 +589,6 @@ public class GameScreen implements Screen {
 
         game.batch.end();
 
-    }
-
-    /** Covers the world outside the player's visible radius. */
-    private void drawFog() {
-        float centerX = player.getCenterX();
-        float centerY = player.getCenterY();
-        float radius = 220f;
-        float outerRadius = (camera.viewportWidth + camera.viewportHeight) * camera.zoom * 2f;
-        game.shapeRenderer.setProjectionMatrix(camera.combined);
-        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        game.shapeRenderer.setColor(Color.BLACK);
-        int segments = 96;
-        for (int i = 0; i < segments; i++) {
-            float angle1 = com.badlogic.gdx.math.MathUtils.PI2 * i / segments;
-            float angle2 = com.badlogic.gdx.math.MathUtils.PI2 * (i + 1) / segments;
-            float innerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * radius;
-            float innerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * radius;
-            float innerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * radius;
-            float innerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * radius;
-            float outerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * outerRadius;
-            float outerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * outerRadius;
-            float outerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * outerRadius;
-            float outerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * outerRadius;
-            game.shapeRenderer.triangle(innerX1, innerY1, outerX1, outerY1, outerX2, outerY2);
-            game.shapeRenderer.triangle(innerX1, innerY1, outerX2, outerY2, innerX2, innerY2);
-        }
-        game.shapeRenderer.end();
-        game.shapeRenderer.setProjectionMatrix(game.camera.combined);
     }
 
     /** Handles pause-menu actions.
