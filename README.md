@@ -42,7 +42,7 @@ The pause menu contains Resume, Load Map, Settings, Restart, Leaderboard, and Ex
 
 ## HUD, leaderboard, and save
 
-The HUD shows health, key count, coins, elapsed time and a character portrait. Portraits change with health; an arrow points toward the current exit.
+The HUD shows health, stamina, three key indicators, coins, elapsed time and a character portrait. The health bar changes colour with health, and portraits change between health states. Collected keys are highlighted; an arrow points toward the current exit.
 
 The leaderboard keeps a separate best result for each map. A result is recorded on victory: more coins rank first, and a shorter time breaks a score tie. Map identity is based on the TMX file's contents; editing the file creates a new leaderboard identity. The previous global record is not migrated automatically.
 
@@ -50,11 +50,13 @@ The current save stores progress per map: player position and health, coins, ela
 
 ## Characters and Hypertrix
 
-Choose Akber V or an individual form for testing. The selectable forms are Alpha Alien, Embercore, Fangrage, Rushclaw and Howlstrike. Akber V uses **B** to begin an activation animation and selects an available form randomly. A form lasts 15 seconds, followed by an 8-second recharge. The lower-left ring indicates the transformation or recharge state.
+Choose Akber V or an individual form for testing. The selectable forms are Alpha Alien, Embercore, Fangrage, Rushclaw and Howlstrike. Akber V uses **B** to begin an activation animation and selects an available form randomly. A form lasts 15 seconds, followed by an 8-second recharge. The lower-left ring indicates the transformation or recharge state. Sound effects play when activation begins, shortly before the form expires, and when the Hypertrix is ready again.
 
 ## Settings
 
-Music, sound effects and fog of war can be toggled from the main or pause menu. Settings and progress are stored locally with libGDX Preferences. Fog is off by default and reveals the area around the player when enabled. Custom key bindings are not currently available.
+Music volume can be adjusted with a slider from the main or pause menu; setting it to zero mutes the music. Sound effects and fog of war can be toggled on or off. Settings and progress are stored locally with libGDX Preferences. Fog is off by default and reveals the area around the player when enabled. Custom key bindings are not currently available.
+
+The menu screens use an animated space background, with drifting clouds and an astronaut moving beside a tethered spacecraft.
 
 ## Maps
 

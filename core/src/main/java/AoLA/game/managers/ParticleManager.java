@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
 
+/** Creates and renders short-lived particles for melee attacks. */
 public class ParticleManager {
     private static class Particle{
         float x,y;
@@ -33,6 +34,7 @@ public class ParticleManager {
     private final Array<Particle> activeParticles = new Array<>();
     private final Texture pixelTexture;
 
+    /** Creates the reusable one-pixel texture used to render particles. */
     public ParticleManager(){
         Pixmap pixmap = new Pixmap(1,1,Pixmap.Format.RGBA8888);
         pixmap.setColor(Color.WHITE);
@@ -41,6 +43,12 @@ public class ParticleManager {
         pixmap.dispose();
     }
 
+    /** Creates slash and spark particles at a melee impact.
+     * @param x impact x coordinate
+     * @param y impact y coordinate
+     * @param dirX horizontal direction of the hit
+     * @param dirY vertical direction of the hit
+     */
     public void spawnMeleeHit(float x, float y, float dirX, float dirY) {
         float baseAngle = MathUtils.atan2(dirY, dirX);
 
@@ -78,10 +86,16 @@ public class ParticleManager {
         }
     }
 
+    /** Creates the trail visible when a melee attack starts.
+     * @param x player x coordinate
+     * @param y player y coordinate
+     * @param dirX horizontal attack direction
+     * @param dirY vertical attack direction
+     */
     public void spawnSwingArc(float x, float y, float dirX, float dirY) {
         float baseAngle = MathUtils.atan2(dirY, dirX);
 
-        // getCenterY() ayaq hizasındadır, +24f ilə yumruq hizasına qaldırırıq
+        // The center Y is at foot level; add 24 units to start near the fist.
         float startX = x + dirX * 28f;
         float startY = y + 24f + dirY * 22f;
 
@@ -132,6 +146,9 @@ public class ParticleManager {
         }
     }
 
+    /** Advances particles and removes expired ones.
+     * @param delta elapsed time in seconds
+     */
     public void update(float delta) {
         for (int i = activeParticles.size - 1; i >= 0; i--) {
             Particle p = activeParticles.get(i);
@@ -144,13 +161,16 @@ public class ParticleManager {
             p.x += p.vx * delta;
             p.y += p.vy * delta;
 
-            // Hava müqaviməti: qığılcım əvvəl sürətli sıçrayır, sonra yavaşlayır
+            // Slow each spark over time to simulate air resistance.
             float drag = (float) Math.exp(-8f * delta);
             p.vx *= drag;
             p.vy *= drag;
         }
     }
 
+    /** Draws active particles using the supplied batch.
+     * @param batch sprite batch used for drawing
+     */
     public void render(SpriteBatch batch) {
         if (activeParticles.isEmpty()) {
             return;
@@ -183,6 +203,7 @@ public class ParticleManager {
         batch.setColor(Color.WHITE);
     }
 
+    /** Releases the particle texture. */
     public void dispose() {
         pixelTexture.dispose();
     }

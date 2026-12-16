@@ -22,7 +22,7 @@ public class IronKnight extends Enemy {
         CollisionManager collisionManager
     ) {
         super(startX, startY, endX, endY, 65f, 140, 18, target, 32f, 64f, collisionManager);
-        initSheetCombat("knight");
+        initSheetCombat("iron_knight", "knight");
         initCombatSpecs(280f, 380f, 65f, 1.5f);
         setRequiresLineOfSight(true);
     }

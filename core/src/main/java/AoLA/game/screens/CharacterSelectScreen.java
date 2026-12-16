@@ -71,8 +71,8 @@ public class CharacterSelectScreen extends ScreenAdapter {
         float center = width / 2f;
         float arrowWidth = Math.min(60f, panelWidth * 0.18f);
         float arrowHeight = Math.min(45f, panelHeight * 0.11f);
-        left.setBounds(center - panelWidth * 0.30f, panelY + panelHeight * 0.57f, arrowWidth, arrowHeight);
-        right.setBounds(center + panelWidth * 0.30f, panelY + panelHeight * 0.57f, arrowWidth, arrowHeight);
+        left.setBounds(center - panelWidth * 0.32f, panelY + panelHeight * 0.58f, arrowWidth, arrowHeight);
+        right.setBounds(center + panelWidth * 0.32f, panelY + panelHeight * 0.58f, arrowWidth, arrowHeight);
         float buttonWidth = Math.min(190f, panelWidth * 0.60f);
         float buttonHeight = Math.min(43f, panelHeight * 0.095f);
         select.setBounds(center, panelY + panelHeight * 0.28f, buttonWidth, buttonHeight);
@@ -94,13 +94,14 @@ public class CharacterSelectScreen extends ScreenAdapter {
         }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
+        game.drawMenuBackground(delta, width, height);
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         MenuButton.drawCentered(game.batch, game.menuFont, "Choose Character", fittedScale("Choose Character", 0.50f * scale, panelWidth * 0.78f),
             center, panelY + panelHeight * 0.86f);
-        float portraitSize = Math.min(panelWidth * 0.38f, panelHeight * 0.32f);
+        float portraitSize = Math.min(panelWidth * 0.40f, panelHeight * 0.32f);
         if (portraits[selected] != null) {
             game.batch.draw(portraits[selected], center - portraitSize / 2f,
-                panelY + panelHeight * 0.46f, portraitSize, portraitSize);
+                panelY + panelHeight * 0.47f, portraitSize, portraitSize);
         } else {
             MenuButton.drawCentered(game.batch, game.menuFont, "Coming Soon", 0.55f * scale,
                 center, panelY + panelHeight * 0.58f);

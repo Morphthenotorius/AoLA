@@ -85,7 +85,15 @@ public class LeaderBoardScreen extends ScreenAdapter {
     @Override public void render(float delta) {
         int width = Gdx.graphics.getWidth(), height = Gdx.graphics.getHeight();
         float scale = MenuButton.scaleFor(width, height);
-        float top = MenuButton.layoutColumn(buttons, width, height);
+        float panelWidth = Math.min(520f, width * 0.92f);
+        float panelHeight = Math.min(570f, height * 0.94f);
+        float panelX = (width - panelWidth) / 2f;
+        float panelY = (height - panelHeight) / 2f;
+        float buttonWidth = panelWidth * 0.65f;
+        float buttonHeight = panelHeight * 0.085f;
+        previous.setBounds(width / 2f, panelY + panelHeight * 0.34f, buttonWidth, buttonHeight);
+        next.setBounds(width / 2f, panelY + panelHeight * 0.24f, buttonWidth, buttonHeight);
+        back.setBounds(width / 2f, panelY + panelHeight * 0.14f, buttonWidth, buttonHeight);
         if (previous.isClicked() && maps.length > 0) {
             selected = (selected + maps.length - 1) % maps.length;
             updateSelectedId();
@@ -104,10 +112,12 @@ public class LeaderBoardScreen extends ScreenAdapter {
         }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
-        MenuButton.drawCentered(game.batch, game.menuFont, "LEADERBOARD", 0.8f * scale, width / 2f, top + 130f * scale);
-        MenuButton.drawCentered(game.batch, game.menuFont, name, 0.7f * scale, width / 2f, top + 100f * scale);
-        MenuButton.drawCentered(game.batch, game.menuFont, score, 0.65f * scale, width / 2f, top + 70f * scale);
-        MenuButton.drawCentered(game.batch, game.menuFont, loadError == null ? time : loadError, 0.65f * scale, width / 2f, top + 40f * scale);
+        game.drawMenuBackground(delta, width, height);
+        game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
+        MenuButton.drawCentered(game.batch, game.menuFont, "LEADERBOARD", 0.8f * scale, width / 2f, panelY + panelHeight * 0.86f);
+        MenuButton.drawCentered(game.batch, game.menuFont, name, 0.7f * scale, width / 2f, panelY + panelHeight * 0.72f);
+        MenuButton.drawCentered(game.batch, game.menuFont, score, 0.65f * scale, width / 2f, panelY + panelHeight * 0.61f);
+        MenuButton.drawCentered(game.batch, game.menuFont, loadError == null ? time : loadError, 0.65f * scale, width / 2f, panelY + panelHeight * 0.52f);
         for (MenuButton button : buttons) button.drawText(game.batch, game.menuFont, scale);
         game.batch.end();
     }

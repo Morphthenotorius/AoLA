@@ -134,6 +134,94 @@ public class HealthBar {
         batch.setColor(Color.WHITE);
     }
 
+
+    /**
+     * Draws the current stamina below the health bar.
+     * @param batch sprite batch used for drawing
+     * @param healthBar health bar position and size
+     * @param stamina current stamina
+     * @param maxStamina maximum stamina
+     */
+    public void renderStamina(
+        SpriteBatch batch,
+        Rectangle healthBar,
+        float stamina,
+        float maxStamina
+    ) {
+        float x = healthBar.x;
+        float y = healthBar.y - 18f;
+        float width = healthBar.width * 0.70f;
+        float height = 12f;
+
+        float percentage = 0f;
+
+        if (maxStamina > 0f) {
+            percentage = MathUtils.clamp(stamina / maxStamina, 0f, 1f);
+        }
+
+        // Qara arxa fon.
+        batch.setColor(Color.BLACK);
+        batch.draw(pixel, x, y, width, height);
+
+        // Mavi stamina.
+        batch.setColor(Color.BLUE);
+        batch.draw(pixel, x + 2f, y + 2f, (width - 4f) * percentage, height - 4f);
+
+        batch.setColor(Color.WHITE);
+    }
+    /**
+     * Draws health and stamina inside the HUD frame.
+     *
+     * @param batch sprite batch used for drawing
+     * @param x frame x position
+     * @param y frame y position
+     * @param width frame width
+     * @param height frame height
+     * @param stamina current stamina
+     * @param maxStamina maximum stamina
+     */
+    public void renderFrameBars(
+        SpriteBatch batch,
+        float x,
+        float y,
+        float width,
+        float height,
+        float stamina,
+        float maxStamina
+    ) {
+        float barX = x + width * 0.36f;
+        float barWidth = width * 0.575f;
+        float barHeight = height * 0.09f;
+
+        float healthY = y + height * 0.43f;
+        float staminaY = y + height * 0.24f;
+
+        float healthPercent = MathUtils.clamp(
+            displayedHealth / 100f, 0f, 1f
+        );
+
+        float staminaPercent = 0f;
+
+        if (maxStamina > 0f) {
+            staminaPercent = MathUtils.clamp(
+                stamina / maxStamina, 0f, 1f
+            );
+        }
+
+        batch.setColor(getHealthColor());
+        batch.draw(
+            pixel, barX, healthY,
+            barWidth * healthPercent, barHeight
+        );
+
+        batch.setColor(Color.BLUE);
+        batch.draw(
+            pixel, barX, staminaY,
+            barWidth * staminaPercent, barHeight
+        );
+
+        batch.setColor(Color.WHITE);
+    }
     /**
      * Disposes the health bar texture.
      */

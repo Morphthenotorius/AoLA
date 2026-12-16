@@ -57,6 +57,7 @@ public class CreditsScreen implements Screen {
 
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
+        game.drawMenuBackground(delta, width, height);
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         MenuButton.drawCentered(game.batch, game.menuFont, "CREDITS",
             1.25f * scale, width / 2f, panelY + panelHeight * 0.84f);

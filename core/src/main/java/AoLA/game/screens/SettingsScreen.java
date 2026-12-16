@@ -11,11 +11,11 @@ import com.badlogic.gdx.utils.ScreenUtils;
 public class SettingsScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
-    private final MenuButton music = new MenuButton("Music", Color.GRAY);
     private final MenuButton effects = new MenuButton("Effects", Color.GRAY);
     private final MenuButton fog = new MenuButton("Fog", Color.GRAY);
     private final MenuButton back = new MenuButton("Back", Color.GRAY);
-    private final MenuButton[] buttons = {music, effects, fog, back};
+    private final MenuButton[] buttons = {effects, fog, back};
+    private boolean draggingMusic;
     /** Creates the screen.
      * @param game shared game resources
      * @param previousScreen screen to restore when going back
@@ -43,17 +43,31 @@ public class SettingsScreen extends ScreenAdapter {
         float buttonHeight = Math.min(55f, panelHeight * 0.12f);
         float gap = Math.min(15f, panelHeight * 0.03f);
         float buttonWidth = Math.min(240f, panelWidth * 0.72f);
-        float top = panelY + panelHeight * 0.72f;
-        music.setText("Music: " + (game.soundManager.isMusicEnabled() ? "ON" : "OFF"));
+        float top = panelY + panelHeight * 0.55f;
+        float barWidth = Math.min(220f, panelWidth * 0.64f);
+        float barX = (width - barWidth) / 2f;
+        float barY = panelY + panelHeight * 0.66f;
+        float barHeight = Math.max(8f, 12f * scale);
+        float mouseX = Gdx.input.getX();
+        float mouseY = height - Gdx.input.getY();
+        if (Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)
+            && mouseX >= barX - 12f && mouseX <= barX + barWidth + 12f
+            && mouseY >= barY - 12f && mouseY <= barY + barHeight + 12f) {
+            draggingMusic = true;
+        }
+        if (draggingMusic && Gdx.input.isButtonPressed(Input.Buttons.LEFT)) {
+            game.soundManager.setMusicVolume((mouseX - barX) / barWidth);
+        } else if (draggingMusic) {
+            draggingMusic = false;
+            game.setMusicVolume(game.soundManager.getMusicVolume());
+        }
         effects.setText("Effects: " + (game.soundManager.isEffectsEnabled() ? "ON" : "OFF"));
         fog.setText("Fog of War: " + (game.isFogEnabled() ? "ON" : "OFF"));
         for (int i = 0; i < buttons.length; i++) {
             buttons[i].setBounds(width / 2f, top - buttonHeight / 2f - i * (buttonHeight + gap),
                 buttonWidth, buttonHeight);
         }
-        if (music.isClicked()) {
-            game.setMusicEnabled(!game.soundManager.isMusicEnabled());
-        } else if (effects.isClicked()) {
+        if (effects.isClicked()) {
             game.setEffectsEnabled(!game.soundManager.isEffectsEnabled());
         } else if (fog.isClicked()) {
             game.setFogEnabled(!game.isFogEnabled());
@@ -63,12 +77,25 @@ public class SettingsScreen extends ScreenAdapter {
         }
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
+        game.drawMenuBackground(delta, width, height);
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         MenuButton.drawCentered(game.batch, game.menuFont, "SETTINGS", 1.1f * scale, width / 2f, panelY + panelHeight * 0.85f);
+        MenuButton.drawCentered(game.batch, game.menuFont,
+            "Music: " + Math.round(game.soundManager.getMusicVolume() * 100f) + "%",
+            0.5f * scale, width / 2f, panelY + panelHeight * 0.76f);
         for (MenuButton button : buttons) {
             button.drawText(game.batch, game.menuFont, scale);
         }
         game.batch.end();
+        float level = game.soundManager.getMusicVolume();
+        game.shapeRenderer.begin(com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType.Filled);
+        game.shapeRenderer.setColor(0.08f, 0.12f, 0.20f, 1f);
+        game.shapeRenderer.rect(barX, barY, barWidth, barHeight);
+        game.shapeRenderer.setColor(0.10f, 0.80f, 0.95f, 1f);
+        game.shapeRenderer.rect(barX + 2f, barY + 2f, Math.max(0f, (barWidth - 4f) * level), barHeight - 4f);
+        game.shapeRenderer.setColor(Color.WHITE);
+        game.shapeRenderer.rect(barX + (barWidth - 4f) * level - 4f, barY - 3f, 8f, barHeight + 6f);
+        game.shapeRenderer.end();
     }
     /** {@inheritDoc} */
     @Override
