@@ -22,6 +22,10 @@ public final class SaveManager {
         public int health;
         /** Collected coin count. */
         public int coins;
+        /** Total coins when this map was entered, for per-map scoring. */
+        public int stageStartCoins;
+        /** Total elapsed seconds when this map was entered. */
+        public float stageStartElapsed;
         /** Whether Akber10 was selected. */
         public boolean akber10;
         /** Directly selected alien sprite path, or null. */

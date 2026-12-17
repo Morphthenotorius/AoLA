@@ -16,6 +16,7 @@ import AoLA.game.graphics.FogRenderer;
 import AoLA.game.managers.CollisionManager;
 import AoLA.game.managers.ParticleManager;
 import AoLA.game.rules.GameRules;
+import AoLA.game.rules.CampaignProgress;
 import AoLA.game.rules.SaveManager;
 import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.Gdx;
@@ -44,6 +45,9 @@ public class GameScreen implements Screen {
 
     private final Main game;
     private final String mapPath;
+    private final SaveManager.Snapshot arrival;
+    private int stageStartCoins;
+    private float stageStartElapsed;
 
     private Player player;
     private MazeMap maze;
@@ -79,8 +83,18 @@ public class GameScreen implements Screen {
      * @param mapPath selected map path
      */
     public GameScreen(Main game, String mapPath) {
+        this(game, mapPath, null);
+    }
+
+    /** Creates a screen entered from a completed campaign stage.
+     * @param game shared game resources
+     * @param mapPath destination map
+     * @param arrival player state carried from the previous stage
+     */
+    private GameScreen(Main game, String mapPath, SaveManager.Snapshot arrival) {
         this.game = game;
         this.mapPath = mapPath;
+        this.arrival = arrival;
         this.pauseMenu = new PauseMenu(game);
         particleManager = new ParticleManager();
     }
@@ -112,14 +126,14 @@ public class GameScreen implements Screen {
             maze.dispose();
         }
 
-        SaveManager.Snapshot saved = game.saves.loadState(mapPath);
+        SaveManager.Snapshot saved = arrival != null ? null : game.saves.loadState(mapPath);
         if (saved != null) {
             game.selectedAlienPath = AoLA.game.entities.Concrete.aliens.Alien.restoreSpritePath(saved.alienPath);
         }
         maze = new MazeMap(game.batch, mapPath);
         maze.spawnCoins();
         gameRules = new GameRules();
-        game.saves.loadKeys(mapPath, gameRules);
+        if (arrival == null) game.saves.loadKeys(mapPath, gameRules);
 
         collisionManager = new CollisionManager(
             maze,
@@ -152,7 +166,15 @@ public class GameScreen implements Screen {
 
         hud = new HUD(game.menuFont, player, maze);
         hud.setKeyCount(gameRules.getCollectedKeyCount());
-        if (saved != null) {
+        if (arrival != null) {
+            player.setHealth(arrival.health);
+            hud.setCoins(arrival.coins);
+            hud.getTimer().setElapsedSeconds(arrival.elapsed);
+            stageStartCoins = arrival.coins;
+            stageStartElapsed = arrival.elapsed;
+        } else if (saved != null) {
+            stageStartCoins = saved.stageStartCoins;
+            stageStartElapsed = saved.stageStartElapsed;
             player.setPosition(new Vector2(saved.x, saved.y));
             player.setHealth(saved.health);
             hud.setCoins(saved.coins);
@@ -219,6 +241,8 @@ public class GameScreen implements Screen {
         state.health = player.getHealth();
         state.coins = hud.getScore();
         state.elapsed = hud.getTimer().getElapsedSeconds();
+        state.stageStartCoins = stageStartCoins;
+        state.stageStartElapsed = stageStartElapsed;
         state.akber10 = game.selectedAlienPath == null;
         state.alienPath = game.selectedAlienPath;
         for (Enemy enemy : enemies) {
@@ -280,24 +304,30 @@ public class GameScreen implements Screen {
         return dx * dx + dy * dy <= EXIT_REACH_DISTANCE * EXIT_REACH_DISTANCE;
     }
 
-    /** Saves the score, plays victory audio, and opens the victory screen. */
+    /** Records the current map and advances the campaign or shows final victory. */
     private void showWin() {
+        int totalCoins = hud.getScore();
+        float totalElapsed = hud.getTimer().getElapsedSeconds();
+        String mapId = AoLA.game.rules.MapLeaderboard.mapId(Gdx.files.internal(mapPath));
+        String next = CampaignProgress.nextMap(mapPath);
 
-        int score = hud.getScore();
-        String mapId = AoLA.game.rules.MapLeaderboard.mapId(
-            Gdx.files.internal(mapPath)
-        );
-        game.mapLeaderboard.submit(
-            mapId,
-            score,
-            hud.getTimer().getElapsedSeconds()
-        );
-        game.saves.clear(mapPath);
-        game.soundManager.stopGameMusic();
-        game.soundManager.playVictorySound();
-
-        game.setScreen(new YouWin(game, score, mapPath));
-
+        // Keep each map's leaderboard independent while the HUD carries the campaign total.
+        game.mapLeaderboard.submit(mapId, Math.max(0, totalCoins - stageStartCoins),
+            Math.max(0f, totalElapsed - stageStartElapsed));
+        if (next != null) {
+            SaveManager.Snapshot carry = new SaveManager.Snapshot();
+            carry.health = player.getHealth();
+            carry.coins = totalCoins;
+            carry.elapsed = totalElapsed;
+            game.setScreen(new GameScreen(game, next, carry));
+            game.campaign.complete(mapPath);
+            game.saves.clear(mapPath);
+        } else {
+            game.saves.clear(mapPath);
+            game.soundManager.stopGameMusic();
+            game.soundManager.playVictorySound();
+            game.setScreen(new YouWin(game, totalCoins, mapPath));
+        }
         dispose();
     }
 

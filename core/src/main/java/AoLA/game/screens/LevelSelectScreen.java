@@ -1,6 +1,7 @@
 package AoLA.game.screens;
 
 import AoLA.game.Main;
+import AoLA.game.rules.CampaignProgress;
 import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
@@ -10,7 +11,6 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.Arrays;
-import java.util.Comparator;
 import java.util.ArrayList;
 /** Lists and opens the available properties maps. */
 public class LevelSelectScreen extends ScreenAdapter {
@@ -33,7 +33,13 @@ public class LevelSelectScreen extends ScreenAdapter {
         this.game = game;
         this.previousScreen = previousScreen;
         maps = findMaps();
-        Arrays.sort(maps, Comparator.comparing(FileHandle::name));
+        Arrays.sort(maps, (first, second) -> {
+            int a = CampaignProgress.stageIndex(first.path());
+            int b = CampaignProgress.stageIndex(second.path());
+            if (a < 0) a = Integer.MAX_VALUE;
+            if (b < 0) b = Integer.MAX_VALUE;
+            return a != b ? Integer.compare(a, b) : first.name().compareTo(second.name());
+        });
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
     /** Finds properties maps in the asset folder or the packaged asset list.
@@ -87,11 +93,16 @@ public class LevelSelectScreen extends ScreenAdapter {
             error = null;
         } else if ((play.isClicked() || newGame.isClicked()) && maps.length > 0) {
             error = null;
+            if (!game.campaign.isUnlocked(maps[selected].path())) {
+                error = "Complete the previous map first";
+            }
             MazeMap check = null;
             try {
-                check = new MazeMap(game.batch, maps[selected].path());
-                check.getExitPosition();
-                check.getPlayerSpawn();
+                if (error == null) {
+                    check = new MazeMap(game.batch, maps[selected].path());
+                    check.getExitPosition();
+                    check.getPlayerSpawn();
+                }
             } catch (RuntimeException exception) {
                 error = "Could not load this map";
                 Gdx.app.error("LevelSelect", "Invalid map " + maps[selected].path(), exception);
@@ -113,12 +124,16 @@ public class LevelSelectScreen extends ScreenAdapter {
             game.setScreen(previousScreen);
             return;
         }
-        play.setText(maps.length > 0 && game.saves.hasProgress(maps[selected].path()) ? "Continue" : "Play");
+        play.setText(maps.length > 0 && !game.campaign.isUnlocked(maps[selected].path()) ? "Locked"
+            : maps.length > 0 && game.saves.hasProgress(maps[selected].path()) ? "Continue" : "Play");
         ScreenUtils.clear(0.025f, 0.03f, 0.045f, 1f);
         game.batch.begin();
         game.drawMenuBackground(delta, width, height);
         game.batch.draw(game.uiPanel, panelX, panelY, panelWidth, panelHeight);
         String title = maps.length == 0 ? "No maps found" : maps[selected].nameWithoutExtension();
+        if (maps.length > 0 && !game.campaign.isUnlocked(maps[selected].path())) {
+            title += " (Locked)";
+        }
         float titleScale = 0.55f * scale;
         game.menuFont.getData().setScale(titleScale);
         float titleWidth = new com.badlogic.gdx.graphics.g2d.GlyphLayout(game.menuFont, title).width;

@@ -1,6 +1,7 @@
 package AoLA.game;
 
 import AoLA.game.rules.SaveManager;
+import AoLA.game.rules.CampaignProgress;
 import AoLA.game.graphics.SoundManager;
 import AoLA.game.screens.MenuScreen;
 import AoLA.game.screens.GameScreen;
@@ -67,6 +68,8 @@ public class Main extends Game {
     private Preferences settings;
     /** Saves. */
     public SaveManager saves;
+    /** Locally stored campaign stage unlocks. */
+    public CampaignProgress campaign;
     /** Map leaderboard. */
     public MapLeaderboard mapLeaderboard;
     private int windowWidth = 1280;
@@ -133,6 +136,7 @@ public class Main extends Game {
         soundManager = new SoundManager();
         settings = Gdx.app.getPreferences("AoLASettings");
         saves = new SaveManager(Gdx.app.getPreferences("AoLASaves"));
+        campaign = new CampaignProgress(Gdx.app.getPreferences("AoLACampaign"));
         soundManager.setMusicVolume(settings.getFloat("musicVolume",
             settings.getBoolean("music", true) ? 1f : 0f));
         soundManager.setEffectsEnabled(settings.getBoolean("effects", true));

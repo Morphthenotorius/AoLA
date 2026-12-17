@@ -27,7 +27,7 @@ import com.badlogic.gdx.math.Vector2;
  */
 public class MazeMap implements Disposable {
     /** Map path. */
-    public static final String MAP_PATH = "maps/maze.properties";
+    public static final String MAP_PATH = "maps/orbital-station.properties";
     /** Walls layer. */
     public static final String WALLS_LAYER = "Walls";
     /** Doors tile layer. */
