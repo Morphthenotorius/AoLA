@@ -1,31 +1,27 @@
 package AoLA.game.screens;
 
-import AoLA.game.entities.Concrete.Akber_V;
-import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
 import AoLA.game.HUD.HUD;
 import AoLA.game.Main;
 import AoLA.game.Trap;
 import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.Enemy;
-import AoLA.game.entities.Concrete.Enemies.Ghost;
 import AoLA.game.entities.Abstract.EnemyFactory;
-import AoLA.game.entities.Concrete.Player;
+import AoLA.game.entities.Concrete.Akber_V;
+import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
+import AoLA.game.entities.Concrete.Enemies.Ghost;
 import AoLA.game.entities.Concrete.Enemies.IronKnight;
 import AoLA.game.entities.Concrete.Enemies.Skeleton;
+import AoLA.game.entities.Concrete.Player;
+import AoLA.game.graphics.FogRenderer;
 import AoLA.game.managers.CollisionManager;
 import AoLA.game.managers.ParticleManager;
 import AoLA.game.rules.GameRules;
 import AoLA.game.rules.SaveManager;
 import AoLA.game.world.MazeMap;
-
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
-import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
@@ -63,41 +59,12 @@ public class GameScreen implements Screen {
     private HUD hud;
     private DoorArrow doorArrow;
 
-    private final TextureRegion pausePanel;
-
     private boolean paused = false;
 
     private boolean omnitrixRechargePending = false;
 
     private boolean timeoutSoundPlayed = false;
-
-    private final MenuButton resumeButton =
-        new MenuButton("Resume", new Color(0.16f, 0.48f, 0.24f, 1f));
-
-    private final MenuButton loadMapButton =
-        new MenuButton("Load Map", new Color(0.15f, 0.30f, 0.60f, 1f));
-
-    private final MenuButton settingsButton =
-        new MenuButton("Settings", new Color(0.20f, 0.35f, 0.55f, 1f));
-
-    private final MenuButton restartButton =
-        new MenuButton("Restart", new Color(0.62f, 0.20f, 0.17f, 1f));
-
-    private final MenuButton leaderboardButton =
-        new MenuButton("Leaderboard", new Color(0.15f, 0.30f, 0.60f, 1f));
-
-    private final MenuButton exitButton =
-        new MenuButton("Exit to Menu", new Color(0.30f, 0.30f, 0.34f, 1f));
-
-    private final MenuButton[] pauseButtons = {
-        resumeButton,
-        loadMapButton,
-        settingsButton,
-        restartButton,
-        leaderboardButton,
-        exitButton
-    };
-
+    private final PauseMenu pauseMenu;
     /**
      * Creates the game screen.
      * @param game shared game resources
@@ -114,14 +81,8 @@ public class GameScreen implements Screen {
     public GameScreen(Main game, String mapPath) {
         this.game = game;
         this.mapPath = mapPath;
+        this.pauseMenu = new PauseMenu(game);
         particleManager = new ParticleManager();
-        MenuButton.applySkin(
-            pauseButtons,
-            game.buttonNormal,
-            game.buttonHover
-        );
-
-        pausePanel = new TextureRegion(game.uiPanel);
     }
 
     /** Initializes or resets the selected map and gameplay resources. */
@@ -361,8 +322,6 @@ public class GameScreen implements Screen {
             }
         }
 
-        float pauseTop = 0f;
-
         if (!paused) {
 
             int healthBefore = player.getHealth();
@@ -429,7 +388,7 @@ public class GameScreen implements Screen {
                 }
             }
 
-// Add a light swing trail and camera shake when an attack begins, even if it misses.
+// Zərbə təzə başlayıbsa (boşluğa vursa belə) yüngül hava izi və mikro-titrəyiş ver
             if (!wasAttacking && player.isAttacking()) {
                 float dirX = 0f;
                 float dirY = 0f;
@@ -499,25 +458,44 @@ public class GameScreen implements Screen {
             hud.setKeyCount(
                 gameRules.getCollectedKeyCount()
             );
-
-        } else {
-
-            float panelHeight = Math.min(490f, height * 0.92f);
-            float panelWidth = Math.min(380f, width * 0.90f);
-            float panelY = (height - panelHeight) / 2f;
-            float buttonHeight = Math.min(40f, panelHeight * 0.08f);
-            float gap = Math.min(8f, panelHeight * 0.016f);
-            float buttonWidth = Math.min(220f, panelWidth * 0.72f);
-            pauseTop = panelY + panelHeight * 0.70f;
-            for (int i = 0; i < pauseButtons.length; i++) {
-                float centerY = pauseTop - buttonHeight / 2f - i * (buttonHeight + gap);
-                pauseButtons[i].setBounds(width / 2f, centerY, buttonWidth, buttonHeight);
-            }
-
-            if (handlePauseClicks()) {
-                return;
-            }
         }
+            else{
+                switch(pauseMenu.update(width,height)){
+                    case RESUME:
+                        paused = false;
+                        game.soundManager.resumeGameMusic();
+                        break;
+
+                    case LOAD_MAP:
+                        saveProgress();
+                        game.setScreen(new LevelSelectScreen(game, this));
+                        return;
+
+                    case SETTINGS:
+                        game.setScreen(new SettingsScreen(game,this));
+                        return;
+
+                    case RESTART:
+                        game.saves.clear(mapPath);
+                        startGame();
+                        break;
+
+                    case LEADERBOARD:
+                        game.setScreen(new LeaderBoardScreen(game,this,mapPath));
+                        return;
+
+                    case EXIT:
+                        saveProgress();
+                        game.setScreen(new MenuScreen(game));
+                        dispose();
+                        return;
+
+                    case NONE:
+                        break;
+
+                }
+            }
+
 
         applyPlayfieldViewport(backBufferWidth, backBufferHeight);
         renderWorld(paused ? 0f : delta);
@@ -527,7 +505,7 @@ public class GameScreen implements Screen {
         game.shapeRenderer.setProjectionMatrix(game.camera.combined);
 
         if (paused) {
-            drawPauseMenu(width, height, pauseTop);
+            pauseMenu.render(game.batch,game.shapeRenderer,game.menuFont,width,height);
         }
     }
 
@@ -593,7 +571,7 @@ public class GameScreen implements Screen {
         game.batch.end();
 
         if (game.isFogEnabled()) {
-            drawFog();
+            FogRenderer.render(game.shapeRenderer, camera,game.camera, player.getCenterX(), player.getCenterY());
         }
 
     }
@@ -616,186 +594,7 @@ public class GameScreen implements Screen {
 
         game.batch.end();
 
-    }
-
-    /** Covers the world outside the player's visible radius. */
-    private void drawFog() {
-        float centerX = player.getCenterX();
-        float centerY = player.getCenterY();
-        float radius = 180f;
-        float outerRadius = (camera.viewportWidth + camera.viewportHeight) * camera.zoom * 2f;
-        game.shapeRenderer.setProjectionMatrix(camera.combined);
-        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        game.shapeRenderer.setColor(Color.BLACK);
-        int segments = 96;
-        for (int i = 0; i < segments; i++) {
-            float angle1 = com.badlogic.gdx.math.MathUtils.PI2 * i / segments;
-            float angle2 = com.badlogic.gdx.math.MathUtils.PI2 * (i + 1) / segments;
-            float innerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * radius;
-            float innerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * radius;
-            float innerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * radius;
-            float innerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * radius;
-            float outerX1 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle1) * outerRadius;
-            float outerY1 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle1) * outerRadius;
-            float outerX2 = centerX + com.badlogic.gdx.math.MathUtils.cos(angle2) * outerRadius;
-            float outerY2 = centerY + com.badlogic.gdx.math.MathUtils.sin(angle2) * outerRadius;
-            game.shapeRenderer.triangle(innerX1, innerY1, outerX1, outerY1, outerX2, outerY2);
-            game.shapeRenderer.triangle(innerX1, innerY1, outerX2, outerY2, innerX2, innerY2);
-        }
-        game.shapeRenderer.end();
-        game.shapeRenderer.setProjectionMatrix(game.camera.combined);
-    }
-
-    /** Handles pause-menu actions.
-     * @return true if the current screen was replaced
-     */
-    private boolean handlePauseClicks() {
-
-        if (resumeButton.isClicked()) {
-
-            paused = false;
-            game.soundManager.resumeGameMusic();
-
-        } else if (loadMapButton.isClicked()) {
-            saveProgress();
-            game.setScreen(new LevelSelectScreen(game, this));
-            return true;
-
-        } else if (settingsButton.isClicked()) {
-            game.setScreen(new SettingsScreen(game, this));
-            return true;
-
-        } else if (restartButton.isClicked()) {
-
-            game.saves.clear(mapPath);
-            startGame();
-
-        } else if (leaderboardButton.isClicked()) {
-
-            game.setScreen(
-                new LeaderBoardScreen(game, this,mapPath)
-            );
-
-            return true;
-
-        } else if (exitButton.isClicked()) {
-
-            saveProgress();
-            game.setScreen(
-                new MenuScreen(game)
-            );
-
-            dispose();
-
-            return true;
-        }
-
-        return false;
-    }
-
-    /** Draws the pause overlay and buttons.
-     * @param width window width
-     * @param height window height
-     * @param top top position of the button group
-     */
-    private void drawPauseMenu(
-        int width,
-        int height,
-        float top
-    ) {
-
-        float scale = MenuButton.scaleFor(
-            width,
-            height
-        );
-
-        Gdx.gl.glEnable(GL20.GL_BLEND);
-
-        Gdx.gl.glBlendFunc(
-            GL20.GL_SRC_ALPHA,
-            GL20.GL_ONE_MINUS_SRC_ALPHA
-        );
-
-        game.shapeRenderer.begin(
-            ShapeRenderer.ShapeType.Filled
-        );
-
-        game.shapeRenderer.setColor(
-            0f,
-            0f,
-            0f,
-            0.7f
-        );
-
-        game.shapeRenderer.rect(
-            0f,
-            0f,
-            width,
-            height
-        );
-
-        game.shapeRenderer.end();
-
-        float panelWidth = Math.min(
-            380f,
-            width * 0.90f
-        );
-
-        float panelHeight = Math.min(
-            490f,
-            height * 0.92f
-        );
-
-        float panelX = (width - panelWidth) / 2f;
-        float panelY = (height - panelHeight) / 2f;
-
-        game.batch.begin();
-
-        game.batch.draw(
-            pausePanel,
-            panelX,
-            panelY,
-            panelWidth,
-            panelHeight
-        );
-
-        game.batch.end();
-
-        game.shapeRenderer.begin(
-            ShapeRenderer.ShapeType.Filled
-        );
-
-        for (MenuButton button : pauseButtons) {
-            button.drawShape(game.shapeRenderer);
-        }
-
-        game.shapeRenderer.end();
-
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-
-        game.batch.begin();
-
-        MenuButton.drawCentered(
-            game.batch,
-            game.menuFont,
-            "PAUSED",
-            1.15f * Math.min(scale, panelWidth / 380f),
-            width / 2f,
-            panelY + panelHeight * 0.84f
-        );
-
-        for (MenuButton button : pauseButtons) {
-            button.drawText(
-                game.batch,
-                game.menuFont,
-                scale
-            );
-        }
-
-        game.batch.end();
-    }
-
-    /** {@inheritDoc} */
+    }    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {
 
