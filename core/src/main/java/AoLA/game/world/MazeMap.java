@@ -10,7 +10,6 @@ import com.badlogic.gdx.maps.tiled.TiledMap;
 import com.badlogic.gdx.maps.objects.RectangleMapObject;
 import com.badlogic.gdx.maps.tiled.TiledMapTileLayer;
 import com.badlogic.gdx.maps.tiled.TiledMapTileSet;
-import com.badlogic.gdx.maps.tiled.TmxMapLoader;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.maps.tiled.renderers.OrthogonalTiledMapRenderer;
 import com.badlogic.gdx.maps.tiled.tiles.StaticTiledMapTile;
@@ -24,11 +23,11 @@ import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
 
-/** Loads a Tiled maze and provides world, object and collision helpers.
+/** Loads a properties maze and provides world, object and collision helpers.
  */
 public class MazeMap implements Disposable {
     /** Map path. */
-    public static final String MAP_PATH = "maps/maze.tmx";
+    public static final String MAP_PATH = "maps/maze.properties";
     /** Walls layer. */
     public static final String WALLS_LAYER = "Walls";
     /** Doors tile layer. */
@@ -58,8 +57,8 @@ public class MazeMap implements Disposable {
     private float coinRespawnTime;
     private Texture coinTexture;
     private final IdentityMap<Rectangle, DoorOpening> openingDoors = new IdentityMap<>();
-    private TextureRegion closedTrap;
-    private TextureRegion openTrap;
+    private Texture trapTexture;
+    private TextureRegion[][] trapFrames;
 
     /** Creates a maze map instance.
      * @param batch sprite batch used for drawing
@@ -72,8 +71,8 @@ public class MazeMap implements Disposable {
      * @param path asset path
      */
     public MazeMap(Batch batch, String path) {
-        map = new TmxMapLoader().load(path);
-        int defaultCoinCount = "maps/orbital-station.tmx".equals(path) ? 12 : 0;
+        map = new PropertiesMapLoader().load(path);
+        int defaultCoinCount = "maps/orbital-station.properties".equals(path) ? 12 : 0;
         randomCoinCount = map.getProperties().get("randomCoinCount", defaultCoinCount, Integer.class);
         if (!(map.getLayers().get(WALLS_LAYER) instanceof TiledMapTileLayer)) {
             map.dispose();
@@ -207,13 +206,17 @@ public class MazeMap implements Disposable {
     }
     private void loadTraps() {
         MapLayer layer = map.getLayers().get("trapsObjects");
-        TiledMapTileSet tiles = map.getTileSets().getTileSet("traps");
-        if (layer == null || tiles == null) {
+
+        if (layer == null) {
             return;
         }
-        Integer firstGid = tiles.getProperties().get("firstgid", Integer.class);
-        closedTrap = tiles.getTile(firstGid).getTextureRegion();
-        openTrap = tiles.getTile(firstGid + 1).getTextureRegion();
+
+        trapTexture = new Texture(
+            Gdx.files.internal(map.getProperties().get("trapTexture",
+                "maps/space/station-traps-modular.png", String.class))
+        );
+
+        trapFrames = TextureRegion.split(trapTexture, 32, 32);
 
         for (RectangleMapObject object : layer.getObjects().getByType(RectangleMapObject.class)) {
             Rectangle bounds = object.getRectangle();
@@ -235,7 +238,48 @@ public class MazeMap implements Disposable {
     public void renderTraps(Batch batch) {
         for (Trap trap : traps) {
             Rectangle bounds = trap.getBounds();
-            batch.draw(trap.isOpen() ? openTrap : closedTrap, bounds.x, bounds.y, bounds.width, bounds.height);
+
+            boolean vertical = bounds.height > bounds.width;
+            float size = tileWidth;
+
+            float length = vertical ? bounds.height : bounds.width;
+            int count = Math.max(1, Math.round(length / size));
+
+            int state = trap.isOpen() ? 1 : 0;
+
+            for (int i = 0; i < count; i++) {
+                int part;
+
+                if (count == 1) {
+                    part = 3;
+                } else if (i == 0) {
+                    part = 0;
+                } else if (i == count - 1) {
+                    part = 2;
+                } else {
+                    part = 1;
+                }
+
+                TextureRegion frame = trapFrames[state][part];
+
+                float x = bounds.x;
+                float y = bounds.y;
+
+                if (vertical) {
+                    y += i * size;
+                } else {
+                    x += i * size;
+                }
+
+                batch.draw(
+                    frame,
+                    x, y,
+                    size / 2f, size / 2f,
+                    size, size,
+                    1f, 1f,
+                    vertical ? 90f : 0f
+                );
+            }
         }
     }
 
@@ -287,6 +331,9 @@ public class MazeMap implements Disposable {
     public void dispose() {
         renderer.dispose();
         map.dispose();
+        if (trapTexture != null) {
+            trapTexture.dispose();
+        }
         if (coinTexture != null) {
             coinTexture.dispose();
         }

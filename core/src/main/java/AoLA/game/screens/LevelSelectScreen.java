@@ -12,7 +12,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.ArrayList;
-/** Lists and opens the available TMX maps. */
+/** Lists and opens the available properties maps. */
 public class LevelSelectScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
@@ -36,18 +36,18 @@ public class LevelSelectScreen extends ScreenAdapter {
         Arrays.sort(maps, Comparator.comparing(FileHandle::name));
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
     }
-    /** Finds TMX maps in the asset folder or the packaged asset list.
+    /** Finds properties maps in the asset folder or the packaged asset list.
      * @return available map handles
      */
     private FileHandle[] findMaps() {
-        FileHandle[] found = Gdx.files.internal("maps").list(".tmx");
+        FileHandle[] found = Gdx.files.internal("maps").list(".properties");
         if (found.length > 0) return found;
         ArrayList<FileHandle> result = new ArrayList<>();
         FileHandle assetList = Gdx.files.internal("assets.txt");
         if (assetList.exists()) {
             for (String line : assetList.readString("UTF-8").split("\r?\n")) {
                 String path = line.trim().replace('\\', '/');
-                if (path.startsWith("maps/") && path.endsWith(".tmx")
+                if (path.startsWith("maps/") && path.endsWith(".properties")
                     && path.indexOf('/', 5) == -1) {
                     FileHandle map = Gdx.files.internal(path);
                     if (map.exists()) result.add(map);
