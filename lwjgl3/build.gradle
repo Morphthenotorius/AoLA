@@ -209,3 +209,33 @@ tasks.withType(JavaExec.class).configureEach {
 if(enableGraalNative == 'true') {
   apply from: file("nativeimage.gradle")
 }
+
+// Authoring tools stay outside the shipped game and its runtime classpath.
+def mapToolsClasses = layout.buildDirectory.dir('classes/mapTools')
+tasks.register('compileMapTools', JavaCompile) {
+  source rootProject.file('tools/ExportPropertiesMaps.java'), rootProject.file('tools/VerifyPropertiesMaps.java')
+  classpath = sourceSets.main.runtimeClasspath
+  destinationDirectory = mapToolsClasses
+  options.encoding = 'UTF-8'
+  dependsOn ':core:classes'
+}
+tasks.register('exportPropertiesMaps', JavaExec) {
+  group = 'maps'
+  description = 'Export saved Tiled maps to standalone properties maps.'
+  dependsOn 'compileMapTools'
+  classpath = files(mapToolsClasses) + sourceSets.main.runtimeClasspath
+  mainClass = 'ExportPropertiesMaps'
+  workingDir = rootProject.file('assets')
+  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+  if (os.contains('mac')) jvmArgs '-XstartOnFirstThread'
+}
+tasks.register('verifyPropertiesMaps', JavaExec) {
+  group = 'verification'
+  description = 'Compare exported maps and exercise gameplay in a desktop window.'
+  dependsOn 'compileMapTools'
+  classpath = files(mapToolsClasses) + sourceSets.main.runtimeClasspath
+  mainClass = 'VerifyPropertiesMaps'
+  workingDir = rootProject.file('assets')
+  jvmArgs '--enable-native-access=ALL-UNNAMED', '--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED'
+  if (os.contains('mac')) jvmArgs '-XstartOnFirstThread'
+}

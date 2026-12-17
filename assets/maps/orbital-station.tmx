@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="60" height="40" tilewidth="32" tileheight="32" infinite="0" nextlayerid="12" nextobjectid="66">
- <tileset firstgid="1" source="space/orbital-station.tsx"/>
- <tileset firstgid="17" source="space/station-windows-and-corners.tsx"/>
- <tileset firstgid="33" source="space/station-reactor-door.tsx"/>
- <tileset firstgid="36" source="space/station-reactor-key.tsx"/>
- <tileset firstgid="37" source="space/station-room-decor.tsx"/>
- <tileset firstgid="55" source="space/station-room-doors.tsx"/>
- <tileset firstgid="76" source="space/station-reactor-door-opening.tsx"/>
- <tileset firstgid="100" source="space/station-room-keycards.tsx"/>
- <tileset firstgid="107" source="space/station-traps.tsx"/>
+ <tileset firstgid="1" source="orbital-legacy/orbital-station.tsx"/>
+ <tileset firstgid="17" source="orbital-legacy/station-windows-and-corners.tsx"/>
+ <tileset firstgid="33" source="orbital-legacy/station-reactor-door.tsx"/>
+ <tileset firstgid="36" source="orbital-legacy/station-reactor-key.tsx"/>
+ <tileset firstgid="37" source="orbital-legacy/station-room-decor.tsx"/>
+ <tileset firstgid="55" source="orbital-legacy/station-room-doors.tsx"/>
+ <tileset firstgid="76" source="orbital-legacy/station-reactor-door-opening.tsx"/>
+ <tileset firstgid="100" source="orbital-legacy/station-room-keycards.tsx"/>
+ <tileset firstgid="107" source="orbital-legacy/station-traps.tsx"/>
  <layer id="1" name="space" width="60" height="40" locked="1">
   <data encoding="csv">
 16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,16,

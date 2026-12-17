@@ -13,7 +13,7 @@ import com.badlogic.gdx.utils.ScreenUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
-/** Displays a separate saved score and time for each available TMX map. */
+/** Displays a separate saved score and time for each available properties map. */
 public class LeaderBoardScreen extends ScreenAdapter {
     private final Main game;
     private final Screen previousScreen;
@@ -49,18 +49,18 @@ public class LeaderBoardScreen extends ScreenAdapter {
         MenuButton.applySkin(buttons, game.buttonNormal, game.buttonHover);
         updateSelectedId();
     }
-    /** Finds TMX maps in the assets directory or packaged asset list.
+    /** Finds properties maps in the assets directory or packaged asset list.
      * @return available map files
      */
     private FileHandle[] findMaps() {
-        FileHandle[] found = Gdx.files.internal("maps").list(".tmx");
+        FileHandle[] found = Gdx.files.internal("maps").list(".properties");
         if (found.length > 0) return found;
         ArrayList<FileHandle> result = new ArrayList<>();
         FileHandle assetList = Gdx.files.internal("assets.txt");
         if (assetList.exists()) {
-            for (String line : assetList.readString("UTF-8").split("\\r?\\n")) {
+            for (String line : assetList.readString("UTF-8").split("\r?\n")) {
                 String path = line.trim().replace('\\', '/');
-                if (path.startsWith("maps/") && path.endsWith(".tmx")
+                if (path.startsWith("maps/") && path.endsWith(".properties")
                     && path.indexOf('/', 5) == -1) {
                     FileHandle file = Gdx.files.internal(path);
                     if (file.exists()) result.add(file);
