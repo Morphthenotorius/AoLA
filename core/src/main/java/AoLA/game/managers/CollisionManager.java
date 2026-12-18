@@ -16,7 +16,9 @@ import com.badlogic.gdx.math.Vector2;
 /** Handles movement, line of sight and interactions with map objects.
  */
 public class CollisionManager {
-    private static final float CORNER_PADDING = 1f;
+    private static final float WALL_PADDING_X = 5f;
+    private static final float WALL_PADDING_Y = 2f;
+
     private final MazeMap maze;
     private final GameRules gameRules;
     private final Runnable onKeyCollected;
@@ -38,17 +40,70 @@ public class CollisionManager {
      */
     public boolean move(Living character,float amountX, float amountY){
         Vector2 position = character.getPosition();
-        float startX =position.x;
+        float startX = position.x;
         float startY = position.y;
-        if (canStandAt(character, position.x + amountX, position.y)) {
-            position.x+= amountX;
-        }
-        if (canStandAt(character, position.x, position.y + amountY)) {
-            position.y += amountY;
-        }
+
+        position.x += findMaxMove(character,position.x,position.y,amountX,true);
+        position.y += findMaxMove(character,position.x, position.y, amountY,false);
+
         character.setPosition(position);
         return position.x != startX || position.y != startY;
     }
+
+    private float findMaxMove(Living character, float x, float y, float amount, boolean horizontal){
+        float targetX;
+        float targetY;
+        if(amount == 0f){
+            return 0f;
+        }
+        if(horizontal){
+            targetX = x + amount;
+            targetY = y;
+        }
+
+        else{
+            targetX = x;
+            targetY = y + amount;
+        }
+
+        if(canStandAt(character,targetX,targetY)){
+            return amount;
+        }
+
+        if(!canStandAt(character,x,y)){
+            return 0f;
+        }
+
+        float safe = 0f;
+        float blocked = amount;
+
+        for(int i = 0;i < 8; i++){
+            float mid = (safe + blocked) * 0.5f;
+
+            float testX;
+            float testY;
+
+            if(horizontal){
+                testX = x + mid;
+                testY = y;
+            }
+            else{
+                testX = x;
+                testY = y+ mid;
+            }
+
+            if(canStandAt(character,testX,testY)){
+                safe = mid;
+            }
+
+            else{
+                blocked = mid;
+            }
+        }
+
+        return safe;
+    }
+
     /** Has line of sight.
      * @param first first entity
      * @param second second entity
@@ -182,10 +237,14 @@ public class CollisionManager {
     private boolean canStandAt(Living character, float x, float y) {
         Rectangle feet = character.getBounds();
         float left = x + (character.getWidth() - feet.width) / 2f;
-        int firstColumn = maze.worldToCol(left + CORNER_PADDING);
-        int lastColumn = maze.worldToCol(left + feet.width - CORNER_PADDING);
-        int firstRow = maze.worldToRow(y + CORNER_PADDING);
-        int lastRow = maze.worldToRow(y + feet.height - CORNER_PADDING);
+        float padX = Math.min(WALL_PADDING_X, feet.width * 0.25f);
+        float padY = Math.min(WALL_PADDING_Y, feet.height * 0.25f);
+
+        int firstColumn = maze.worldToCol(left + padX);
+        int lastColumn = maze.worldToCol(left + feet.width - padX);
+        int firstRow = maze.worldToRow(y + padY);
+        int lastRow = maze.worldToRow(y + feet.height - padY);
+
         for (int column = firstColumn; column <= lastColumn; column++) {
             for (int row = firstRow; row <= lastRow; row++) {
                 if (maze.isWallTile(column, row)) {

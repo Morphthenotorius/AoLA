@@ -400,8 +400,7 @@ public class GameScreen implements Screen {
             particleManager.update(delta);
 
             boolean wasAttacking = player.isAttacking();
-            boolean attackPressed = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-            if (player.handleAttackInput(attackPressed, delta, enemies)) {
+            if (player.updateCombat(delta, enemies)) {
                 cameraShake.shake(2f, 0.12f);
                 game.soundManager.playEnemyHitSound();
                 for (Enemy enemy : enemies) {
@@ -420,23 +419,14 @@ public class GameScreen implements Screen {
 
 // Zərbə təzə başlayıbsa (boşluğa vursa belə) yüngül hava izi və mikro-titrəyiş ver
             if (!wasAttacking && player.isAttacking()) {
-                float dirX = 0f;
-                float dirY = 0f;
-
-                if (player.getCurrentDirection().name().equals("RIGHT")) {
-                    dirX = 1f;
-                } else if (player.getCurrentDirection().name().equals("LEFT")) {
-                    dirX = -1f;
-                } else if (player.getCurrentDirection().name().equals("UP")) {
-                    dirY = 1f;
-                } else if (player.getCurrentDirection().name().equals("DOWN")) {
-                    dirY = -1f;
-                }
+                float dirX = player.getCurrentDirection().dx();
+                float dirY = player.getCurrentDirection().dy();
 
                 particleManager.spawnSwingArc(player.getCenterX(), player.getCenterY(), dirX, dirY);
                 cameraShake.shake(0.6f, 0.05f);
             }
             updateTraps(delta);
+            collisionManager.collectKeys(player);
             int collectedCoins =
                 collisionManager.collectCoins(player);
 

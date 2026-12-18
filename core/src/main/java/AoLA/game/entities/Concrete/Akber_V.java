@@ -1,9 +1,11 @@
 package AoLA.game.entities.Concrete;
 
 import AoLA.game.entities.Concrete.aliens.Alien;
+import AoLA.game.entities.components.CharacterVisualConfig;
+import AoLA.game.input.LibGdxPlayerInput;
+import AoLA.game.input.PlayerInput;
 import AoLA.game.managers.CollisionManager;
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
@@ -44,12 +46,11 @@ public class Akber_V extends Player {
      * @param collisionManager world collision handler
      */
     public Akber_V(float x, float y, CollisionManager collisionManager) {
-        super(x, y, collisionManager);
-        if (Gdx.files.internal("Akber_V/Akber_V.png").exists()) {
-            initPixelWalk("Akber_V/Akber_V.png");
-        }
-        initIdleSheet("Akber_V/Akber_V_idle.png");
-        initHurtSheet("Akber_V/Akber_V_hurt.png");
+        this(x, y, collisionManager, new LibGdxPlayerInput());
+    }
+
+    public Akber_V(float x, float y, CollisionManager collisionManager, PlayerInput input) {
+        super(x, y, collisionManager, input, CharacterVisualConfig.akber(), true);
 
         if (Gdx.files.internal("Akber_V/activation.png").exists()) {
             activation = createSheetAnimations(loadPixelSheet("Akber_V/activation.png"), false);
@@ -81,7 +82,7 @@ public class Akber_V extends Player {
             if (formTime <= 0f) {
                 revertToHuman();
             }
-        } else if (cooldown <= 0f && Gdx.input.isKeyJustPressed(Input.Keys.B)) {
+        } else if (cooldown <= 0f && getInput().isTransformJustPressed()) {
             cancelAttack();
             activationTime = 0f;
             isMoving = false;
@@ -234,7 +235,7 @@ public class Akber_V extends Player {
             return super.getCurrentFrame();
         }
 
-        int row = getIdleDirection();
+        int row = currentDirection.rowIndex();
         if (activationTime >= 0f && activation != null) {
             return activation[row].getKeyFrame(activationTime, false);
         }
