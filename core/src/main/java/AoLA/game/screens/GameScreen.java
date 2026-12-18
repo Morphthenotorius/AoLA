@@ -590,9 +590,15 @@ public class GameScreen implements Screen {
             Math.min(camera.position.x, mapWidth - halfWidth)
         );
 
+        // Allow some extra space above the map.
+        float topPadding = 180f * camera.zoom;
+
         camera.position.y = Math.max(
             halfHeight,
-            Math.min(camera.position.y, mapHeight - halfHeight)
+            Math.min(
+                camera.position.y,
+                mapHeight - halfHeight + topPadding
+            )
         );
 
         camera.update();
@@ -604,6 +610,7 @@ public class GameScreen implements Screen {
             1f
         );
 
+        drawSpaceAboveMap();
         maze.render(camera);
 
         game.batch.setProjectionMatrix(
@@ -636,6 +643,36 @@ public class GameScreen implements Screen {
             FogRenderer.render(game.shapeRenderer, camera,game.camera, player.getCenterX(), player.getCenterY());
         }
 
+    }
+
+    /** Extends the station's space tile above the map without changing collision or map data. */
+    private void drawSpaceAboveMap() {
+        if (!"maps/STATION.properties".equals(mapPath)
+            && !"maps/CORRIDORS.properties".equals(mapPath)) return;
+
+        com.badlogic.gdx.maps.tiled.TiledMapTile space = maze.getMap().getTileSets().getTile(16);
+        if (space == null) return;
+
+        float tileWidth = maze.getTileWidth();
+        float tileHeight = maze.getTileHeight();
+        float left = camera.position.x - camera.viewportWidth * camera.zoom / 2f;
+        float right = camera.position.x + camera.viewportWidth * camera.zoom / 2f;
+        float top = camera.position.y + camera.viewportHeight * camera.zoom / 2f;
+        int firstColumn = (int) Math.floor(left / tileWidth);
+        int lastColumn = (int) Math.ceil(right / tileWidth);
+        int firstRow = maze.getHeightTiles();
+        int lastRow = (int) Math.ceil(top / tileHeight);
+        if (lastRow <= firstRow) return;
+
+        game.batch.setProjectionMatrix(camera.combined);
+        game.batch.begin();
+        for (int row = firstRow; row < lastRow; row++) {
+            for (int column = firstColumn; column < lastColumn; column++) {
+                game.batch.draw(space.getTextureRegion(), column * tileWidth, row * tileHeight,
+                    tileWidth, tileHeight);
+            }
+        }
+        game.batch.end();
     }
 
     /** Draws the HUD in screen coordinates. */

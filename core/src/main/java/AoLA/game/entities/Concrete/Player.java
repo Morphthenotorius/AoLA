@@ -25,7 +25,7 @@ public class Player extends Living implements Attacker {
     private static final float IDLE_FRAME_SECONDS = 0.24f;
     private static final int[] IDLE_RISE = {0, 1, 2, 1};
 
-    private static final float SPRINT_MULTIPLIER = 1.2f;
+    private static final float SPRINT_MULTIPLIER = 1.4f;
     private static final float MAX_STAMINA = 100f;
     private static final float STAMINA_DRAIN = 35f;
     private static final float STAMINA_REGEN = 22f;
