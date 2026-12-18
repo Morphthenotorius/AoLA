@@ -2,6 +2,8 @@
 
 A top-down desktop maze adventure built with Java and libGDX. Choose your character, explore dungeons and a space station, collect keys and coins, avoid traps and enemies, and find your way to the exit.
 
+**Official YouTube channel:** [Adventures of Lil Akber](https://www.youtube.com/channel/UClRvbVGIsHT_L30II9WBlLw)
+
 ## Story
 
 Akber was an ordinary student until one evening, while exercising, he was abducted by aliens and taken to an orbital station. After becoming the subject of their experiments, he escapes and discovers the Hypertrix, a device that allows him to transform into powerful alien forms.
