@@ -108,7 +108,9 @@ public class HUD {
 
         float frameX = left;
         float frameY = top - frameHeight;
-
+        if (Gdx.graphics.isFullscreen()) {
+            frameY += 10f;
+        }
         batch.setColor(Color.WHITE);
         batch.draw(hudFrame, frameX, frameY, frameWidth, frameHeight);
 

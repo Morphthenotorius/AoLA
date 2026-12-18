@@ -44,7 +44,7 @@ The pause menu contains Resume, Load Map, Settings, Restart, Leaderboard, and Ex
 
 The HUD shows health, stamina, three key indicators, coins, elapsed time and a character portrait. The health bar changes colour with health, and portraits change between health states. Collected keys are highlighted; an arrow points toward the current exit.
 
-The leaderboard keeps a separate best result for each map. A result is recorded on victory: more coins rank first, and a shorter time breaks a score tie. Map identity is based on the TMX file's contents; editing the file creates a new leaderboard identity. The previous global record is not migrated automatically.
+The leaderboard shows one best result for a complete three-map campaign. A result is recorded after completing all three maps in order: more coins rank first, and a shorter total time breaks a score tie. Previous per-map records remain stored but are not used as campaign results.
 
 The current save stores progress per map: player position and health, coins, elapsed time, collected key IDs, character selection, and enemy types, positions and health. It saves when using **Exit to Menu** or **Load Map** from pause. Finish or lose the level to clear that level's save. Saving on direct window close is not implemented. Coin placements/visibility, trap phases, enemy behaviour state and an active Akber V transformation or cooldown are not restored exactly. Enemy patrol points are recreated at their saved positions. New Game and Restart clear the selected map's progress. Old saves for removed character forms fall back to Akber V.
 
@@ -60,16 +60,16 @@ The menu screens use an animated space background, with drifting clouds and an a
 
 ## Maps
 
-The current branch includes `maze.tmx`, `Faig.tmx`, and `orbital-station.tmx`, plus their referenced tilesets and images under `assets/maps/`. The in-game selector looks for TMX files there. It checks whether a map loads and has an exit, but missing player spawn currently falls back to a default position; it does not verify reachability. There is no system file chooser.
+The campaign uses `STATION.properties`, `CORRIDORS.properties`, and `BRITAIN.properties` in that order. Complete each map to unlock and enter the next one. Health, coins, and elapsed time carry between stages; keys are specific to each map. Unlocked maps may also be selected separately, but only a run started on the first map can be recorded as a complete campaign result.
 
-The course's `.properties` map format and its full validation rules are not implemented yet. Supporting that format requires loader and selection changes; the existing TMX maps do not by themselves provide that support. The exit arrow currently targets one exit rather than choosing the nearest of several exits.
+The game loads properties maps using its own loader, with tile images referenced through a shared catalog under `assets/maps/`. The selector checks that a map loads and has an exit, but missing player spawn falls back to a default position; it does not verify reachability. The exit arrow targets one exit rather than selecting the nearest of several exits. The properties format and validation should be checked against the course requirements.
 
 ## Project structure
 
 - `core/src/main/java/AoLA/game/screens/` — menus, level selection, gameplay and result screens
 - `core/src/main/java/AoLA/game/HUD/` — health, keys, coin counter and timer
 - `core/src/main/java/AoLA/game/entities/` — player, enemies and character forms
-- `core/src/main/java/AoLA/game/world/` — TMX map and door animation
+- `core/src/main/java/AoLA/game/world/` — properties map loading and door animation
 - `core/src/main/java/AoLA/game/managers/` and `rules/` — collisions, game rules, saves and leaderboard
 - `core/src/main/java/AoLA/game/graphics/` — sound management
 - `lwjgl3/` — desktop launcher

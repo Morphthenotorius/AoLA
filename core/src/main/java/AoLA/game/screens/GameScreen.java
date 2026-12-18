@@ -48,6 +48,7 @@ public class GameScreen implements Screen {
     private final SaveManager.Snapshot arrival;
     private int stageStartCoins;
     private float stageStartElapsed;
+    private boolean campaignRun;
 
     private Player player;
     private MazeMap maze;
@@ -127,6 +128,8 @@ public class GameScreen implements Screen {
         }
 
         SaveManager.Snapshot saved = arrival != null ? null : game.saves.loadState(mapPath);
+        campaignRun = arrival != null ? arrival.campaignRun
+            : CampaignProgress.stageIndex(mapPath) == 0 || (saved != null && saved.campaignRun);
         if (saved != null) {
             game.selectedAlienPath = AoLA.game.entities.Concrete.aliens.Alien.restoreSpritePath(saved.alienPath);
         }
@@ -243,6 +246,7 @@ public class GameScreen implements Screen {
         state.elapsed = hud.getTimer().getElapsedSeconds();
         state.stageStartCoins = stageStartCoins;
         state.stageStartElapsed = stageStartElapsed;
+        state.campaignRun = campaignRun;
         state.akber10 = game.selectedAlienPath == null;
         state.alienPath = game.selectedAlienPath;
         for (Enemy enemy : enemies) {
@@ -304,25 +308,26 @@ public class GameScreen implements Screen {
         return dx * dx + dy * dy <= EXIT_REACH_DISTANCE * EXIT_REACH_DISTANCE;
     }
 
-    /** Records the current map and advances the campaign or shows final victory. */
+    /** Advances to the next map, or records a complete campaign and shows victory. */
     private void showWin() {
         int totalCoins = hud.getScore();
         float totalElapsed = hud.getTimer().getElapsedSeconds();
-        String mapId = AoLA.game.rules.MapLeaderboard.mapId(Gdx.files.internal(mapPath));
         String next = CampaignProgress.nextMap(mapPath);
 
-        // Keep each map's leaderboard independent while the HUD carries the campaign total.
-        game.mapLeaderboard.submit(mapId, Math.max(0, totalCoins - stageStartCoins),
-            Math.max(0f, totalElapsed - stageStartElapsed));
         if (next != null) {
             SaveManager.Snapshot carry = new SaveManager.Snapshot();
             carry.health = player.getHealth();
             carry.coins = totalCoins;
             carry.elapsed = totalElapsed;
+            carry.campaignRun = campaignRun;
             game.setScreen(new GameScreen(game, next, carry));
             game.campaign.complete(mapPath);
             game.saves.clear(mapPath);
         } else {
+            // Only a run started on the first stage is a complete campaign result.
+            if (campaignRun && CampaignProgress.stageIndex(mapPath) == 2) {
+                game.mapLeaderboard.submit(CampaignProgress.LEADERBOARD_ID, totalCoins, totalElapsed);
+            }
             game.saves.clear(mapPath);
             game.soundManager.stopGameMusic();
             game.soundManager.playVictorySound();
@@ -529,7 +534,7 @@ public class GameScreen implements Screen {
 
         applyPlayfieldViewport(backBufferWidth, backBufferHeight);
         renderWorld(paused ? 0f : delta);
-        renderHud();
+        renderHud(backBufferWidth, backBufferHeight);
         Gdx.gl.glViewport(0, 0, backBufferWidth, backBufferHeight);
         game.batch.setProjectionMatrix(game.camera.combined);
         game.shapeRenderer.setProjectionMatrix(game.camera.combined);
@@ -544,25 +549,52 @@ public class GameScreen implements Screen {
      * @param height back-buffer height
      */
     static void applyPlayfieldViewport(int width, int height) {
-        float scale = Math.min((float) width / VIEW_WIDTH, (float) height / VIEW_HEIGHT);
-        int viewWidth = Math.min(width, Math.max(1, Math.round(VIEW_WIDTH * scale)));
-        int viewHeight = Math.min(height, Math.max(1, Math.round(VIEW_HEIGHT * scale)));
-        Gdx.gl.glViewport((width - viewWidth) / 2, (height - viewHeight) / 2, viewWidth, viewHeight);
+        Gdx.gl.glViewport(0, 0, width, height);
     }
 
     /** Draws the map, entities and optional fog.
      * @param shakeDelta elapsed time used by camera shake
      */
     private void renderWorld(float shakeDelta) {
+        // Fit the camera inside smaller maps.
+        float mapWidth = maze.getWidthPixels();
+        float mapHeight = maze.getHeightPixels();
+
+        camera.zoom = Math.min(
+            1f,
+            Math.min(
+                mapWidth / camera.viewportWidth,
+                mapHeight / camera.viewportHeight
+            )
+        );
+
+// Follow the player.
         camera.position.set(
             player.getCenterX(),
             player.getCenterY(),
             0f
         );
 
+// Apply camera shake before limiting the camera position.
         if (shakeDelta > 0f) {
             cameraShake.apply(camera, shakeDelta);
         }
+
+// Calculate half of the visible world area.
+        float halfWidth = camera.viewportWidth * camera.zoom / 2f;
+        float halfHeight = camera.viewportHeight * camera.zoom / 2f;
+
+// Keep the camera inside the map.
+        camera.position.x = Math.max(
+            halfWidth,
+            Math.min(camera.position.x, mapWidth - halfWidth)
+        );
+
+        camera.position.y = Math.max(
+            halfHeight,
+            Math.min(camera.position.y, mapHeight - halfHeight)
+        );
+
         camera.update();
 
         ScreenUtils.clear(
@@ -607,23 +639,21 @@ public class GameScreen implements Screen {
     }
 
     /** Draws the HUD in screen coordinates. */
-    private void renderHud() {
-        game.batch.setProjectionMatrix(
-            hudCamera.combined
-        );
-
+    private void renderHud(int screenWidth, int screenHeight) {
+        // Match the HUD camera to the screen's aspect ratio.
+        float hudWidth = VIEW_HEIGHT * (float) screenWidth / screenHeight;
+        hudCamera.setToOrtho(false, hudWidth, VIEW_HEIGHT);
+        hudCamera.update();
+        game.batch.setProjectionMatrix(hudCamera.combined);
         game.batch.begin();
-
         hud.render(
             game.batch,
             0,
             0,
-            VIEW_WIDTH,
+            hudWidth,
             VIEW_HEIGHT
         );
-
         game.batch.end();
-
     }    /** {@inheritDoc} */
     @Override
     public void resize(int width, int height) {

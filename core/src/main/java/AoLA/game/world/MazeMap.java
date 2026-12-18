@@ -27,7 +27,7 @@ import com.badlogic.gdx.math.Vector2;
  */
 public class MazeMap implements Disposable {
     /** Map path. */
-    public static final String MAP_PATH = "maps/orbital-station.properties";
+    public static final String MAP_PATH = "maps/STATION.properties";
     /** Walls layer. */
     public static final String WALLS_LAYER = "Walls";
     /** Doors tile layer. */
@@ -72,7 +72,7 @@ public class MazeMap implements Disposable {
      */
     public MazeMap(Batch batch, String path) {
         map = new PropertiesMapLoader().load(path);
-        int defaultCoinCount = "maps/orbital-station.properties".equals(path) ? 12 : 0;
+        int defaultCoinCount = "maps/STATION.properties".equals(path) ? 12 : 0;
         randomCoinCount = map.getProperties().get("randomCoinCount", defaultCoinCount, Integer.class);
         if (!(map.getLayers().get(WALLS_LAYER) instanceof TiledMapTileLayer)) {
             map.dispose();
