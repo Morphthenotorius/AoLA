@@ -2,6 +2,7 @@
 package AoLA.game.managers;
 
 import AoLA.game.entities.Abstract.Living;
+import AoLA.game.entities.Concrete.HealthPotion;
 import AoLA.game.rules.GameRules;
 import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.maps.MapLayer;
@@ -132,6 +133,12 @@ public class CollisionManager {
                 openUnlockedDoors(true);
                 onKeyCollected.run();
             }
+        }
+    }
+
+    public void collectHealthPotions(Living character) {
+        for (HealthPotion potion : maze.getHealthPotions()) {
+            potion.applyTo(character);
         }
     }
     /** Collects visible coins touched by the character.
