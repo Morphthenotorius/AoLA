@@ -6,10 +6,11 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Array;
+import com.badlogic.gdx.utils.Pool;
 
 /** Creates and renders short-lived particles for melee attacks. */
 public class ParticleManager {
-    private static class Particle{
+    private static class Particle implements Pool.Poolable {
         float x,y;
         float vx,vy;
         float life,maxLife;
@@ -19,7 +20,7 @@ public class ParticleManager {
         boolean dust;
         final Color color = new Color();
 
-        public Particle(float x, float y, float vx,float vy, float maxLife, float size, float length, float rotation){
+        public void init(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust) {
             this.x = x;
             this.y = y;
             this.vx = vx;
@@ -29,12 +30,26 @@ public class ParticleManager {
             this.size = size;
             this.length = length;
             this.rotation = rotation;
+            this.dust = dust;
+        }
+
+        @Override
+        public void reset() {
+            x = y = vx = vy = life = maxLife = size = length = rotation = 0f;
+            dust = false;
+            color.set(Color.WHITE);
         }
     }
     private static final float DUST_SPAWN_INTERVAL = 0.065f;
     private static final float DUST_GRAVITY = 40f;
     private float dustTimer;
     private final Array<Particle> activeParticles = new Array<>();
+    private final Pool<Particle> particlePool = new Pool<Particle>(64, 512) {
+        @Override
+        protected Particle newObject() {
+            return new Particle();
+        }
+    };
     private final Texture pixelTexture;
 
     /** Creates the reusable one-pixel texture used to render particles. */
@@ -63,7 +78,7 @@ public class ParticleManager {
                 slashAngle = baseAngle * MathUtils.radiansToDegrees - 35f;
             }
 
-            Particle slash = new Particle(x, y, 0f, 0f, 0.09f, 3f, 26f, slashAngle);
+            Particle slash = obtainParticle(x, y, 0f, 0f, 0.09f, 3f, 26f, slashAngle, false);
             slash.color.set(Color.WHITE);
             activeParticles.add(slash);
         }
@@ -79,7 +94,7 @@ public class ParticleManager {
             float length = MathUtils.random(10f, 18f);
             float rotation = angle * MathUtils.radiansToDegrees;
 
-            Particle streak = new Particle(x, y, vx, vy, maxLife, size, length, rotation);
+            Particle streak = obtainParticle(x, y, vx, vy, maxLife, size, length, rotation, false);
             if (i % 2 == 0) {
                 streak.color.set(1f, 0.15f, 0.2f, 1f);
             } else {
@@ -142,7 +157,7 @@ public class ParticleManager {
             float vy = dirY * speed;
             float rotation = baseAngle * MathUtils.radiansToDegrees;
 
-            Particle wind = new Particle(posX, posY, vx, vy, 0.13f, size, lineLength, rotation);
+            Particle wind = obtainParticle(posX, posY, vx, vy, 0.13f, size, lineLength, rotation, false);
             wind.color.set(0.85f, 0.94f, 1f, alpha);
 
             activeParticles.add(wind);
@@ -178,8 +193,7 @@ public class ParticleManager {
             float puffSize = MathUtils.random(4.5f, 8.5f);
             float rotation = MathUtils.random(0f, 360f);
 
-            Particle puff = new Particle(posX, posY, vx, vy, maxLife, puffSize, puffSize, rotation);
-            puff.dust = true;
+            Particle puff = obtainParticle(posX, posY, vx, vy, maxLife, puffSize, puffSize, rotation, true);
 
             int tone = MathUtils.random(2);
             if (tone == 0) {
@@ -207,12 +221,30 @@ public class ParticleManager {
             float speckSize = MathUtils.random(1.8f, 2.8f);
             float rotation = MathUtils.random(0f, 360f);
 
-            Particle speck = new Particle(posX, posY, vx, vy, maxLife, speckSize, speckSize, rotation);
-            speck.dust = true;
+            Particle speck = obtainParticle(posX, posY, vx, vy, maxLife, speckSize, speckSize, rotation, true);
             speck.color.set(0.50f, 0.46f, 0.40f, 0.65f);
 
             activeParticles.add(speck);
         }
+    }
+
+    /** Spawns an Omnitrix green energy burst around the player. */
+    public void spawnOmnitrixBurst(float x, float y) {
+        for (int i = 0; i < 16; i++) {
+            float angle = (MathUtils.PI2 / 16f) * i + MathUtils.random(-0.15f, 0.15f);
+            float speed = MathUtils.random(110f, 220f);
+            float vx = MathUtils.cos(angle) * speed;
+            float vy = MathUtils.sin(angle) * speed;
+            Particle spark = obtainParticle(x, y, vx, vy, MathUtils.random(0.22f, 0.36f), 3.2f, 14f, angle * MathUtils.radiansToDegrees, false);
+            spark.color.set(0.25f, 1f, 0.42f, 0.95f);
+            activeParticles.add(spark);
+        }
+    }
+
+    private Particle obtainParticle(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust) {
+        Particle p = particlePool.obtain();
+        p.init(x, y, vx, vy, maxLife, size, length, rotation, dust);
+        return p;
     }
     /** Advances particles and removes expired ones.
      * @param delta elapsed time in seconds
@@ -224,6 +256,7 @@ public class ParticleManager {
             p.life -= delta;
             if (p.life <= 0f) {
                 activeParticles.removeIndex(i);
+                particlePool.free(p);
                 continue;
             }
 

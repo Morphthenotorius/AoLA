@@ -15,6 +15,7 @@ public class MeleeCombatComponent {
     private static final float ASSIST_RANGE = 100f;
     private static final float ASSIST_HIT_REACH = 54f;
     private static final float ASSIST_MIN_ALIGNMENT = 0.5f;
+    private static final float ATTACK_BUFFER_WINDOW = 0.10f;
     private static final float PUNCH_DURATION = 0.24f;
     private static final float LUNGE_START = 0.03f;
     private static final float LUNGE_END = 0.11f;
@@ -34,6 +35,7 @@ public class MeleeCombatComponent {
     private boolean impactProcessed;
     private float assistDirX;
     private float assistDirY;
+    private float bufferTimer;
     private Runnable onSwing;
 
     public MeleeCombatComponent(AttackStats stats, CollisionManager collisionManager) {
@@ -43,6 +45,21 @@ public class MeleeCombatComponent {
 
     public void updateCooldown(float delta) {
         stats.update(delta);
+        bufferTimer = Math.max(0f, bufferTimer - delta);
+    }
+
+    public void queueAttack(boolean pressed) {
+        if (pressed) {
+            bufferTimer = ATTACK_BUFFER_WINDOW;
+        }
+    }
+
+    public boolean consumeBufferedAttack() {
+        if (bufferTimer > 0f) {
+            bufferTimer = 0f;
+            return true;
+        }
+        return false;
     }
 
     public boolean canAttack(Living owner, boolean hurt) {
@@ -73,6 +90,7 @@ public class MeleeCombatComponent {
     public void cancel() {
         attacking = false;
         attackTime = 0f;
+        bufferTimer = 0f;
     }
 
     public boolean triggerImmediate(Living owner, List<? extends Living> targets) {

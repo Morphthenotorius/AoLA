@@ -22,7 +22,10 @@ import AoLA.game.world.MazeMap;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.maps.MapLayer;
 import com.badlogic.gdx.maps.MapObject;
 import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
@@ -57,9 +60,23 @@ public class GameScreen implements Screen {
 
     private static final int VIEW_WIDTH = 1280;
     private static final int VIEW_HEIGHT = 720;
+    private static final float HITSTOP_DURATION = 0.04f;
+    private static final float CAMERA_SMOOTHING = 9f;
+    private static final float CAMERA_LOOK_AHEAD = 20f;
+
+    private static class DamagePopup {
+        float x, y, life, maxLife;
+        String text;
+    }
+
     private final OrthographicCamera hudCamera = new OrthographicCamera();
     private OrthographicCamera camera;
     private CameraShake cameraShake = new CameraShake();
+    private float camFocusX;
+    private float camFocusY;
+    private float hitstopTimer = 0f;
+    private float fadeInAlpha = 1f;
+    private final List<DamagePopup> damagePopups = new ArrayList<>();
 
     private HUD hud;
     private DoorArrow doorArrow;
@@ -104,6 +121,9 @@ public class GameScreen implements Screen {
     private void startGame() {
 
         omnitrixRechargePending = false;
+        hitstopTimer = 0f;
+        fadeInAlpha = 1f;
+        damagePopups.clear();
 
         if (player != null) {
             player.dispose();
@@ -161,9 +181,11 @@ public class GameScreen implements Screen {
             ? new AoLA.game.entities.Concrete.AlienTestPlayer(spawn.x, spawn.y, collisionManager, game.selectedAlienPath)
             : new Akber_V(spawn.x, spawn.y, collisionManager);
 
+        camFocusX = player.getCenterX();
+        camFocusY = player.getCenterY();
         camera.position.set(
-            spawn.x,
-            spawn.y,
+            camFocusX,
+            camFocusY,
             0
         );
 
@@ -182,7 +204,9 @@ public class GameScreen implements Screen {
             player.setHealth(saved.health);
             hud.setCoins(saved.coins);
             hud.getTimer().setElapsedSeconds(saved.elapsed);
-            camera.position.set(saved.x, saved.y, 0);
+            camFocusX = player.getCenterX();
+            camFocusY = player.getCenterY();
+            camera.position.set(camFocusX, camFocusY, 0);
         }
 
         paused = false;
@@ -358,6 +382,13 @@ public class GameScreen implements Screen {
         }
 
         if (!paused) {
+            fadeInAlpha = Math.max(0f, fadeInAlpha - delta * 3.5f);
+            updateDamagePopups(delta);
+
+            if (hitstopTimer > 0f) {
+                hitstopTimer = Math.max(0f, hitstopTimer - delta);
+                particleManager.update(delta * 0.25f);
+            } else {
 
             int healthBefore = player.getHealth();
             maze.updateDoorAnimation(delta);
@@ -395,6 +426,8 @@ public class GameScreen implements Screen {
                 // Transforming sound
                 if (!wasActivating && akber.isActivatingOmnitrix()) {
                     game.soundManager.playOmnitrixTransformSound();
+                    particleManager.spawnOmnitrixBurst(player.getCenterX(), player.getCenterY());
+                    cameraShake.shake(1.8f, 0.14f);
                 }
 
                 // Alien Time Out
@@ -409,6 +442,9 @@ public class GameScreen implements Screen {
 
                     game.soundManager.playOmnitrixReadySound();
                     omnitrixRechargePending = false;
+        hitstopTimer = 0f;
+        fadeInAlpha = 1f;
+        damagePopups.clear();
                     timeoutSoundPlayed = false;
                 }
             } else {
@@ -418,13 +454,25 @@ public class GameScreen implements Screen {
             particleManager.update(delta);
 
             boolean wasAttacking = player.isAttacking();
+            int[] enemyHpBefore = null;
+            if (wasAttacking) {
+                enemyHpBefore = new int[enemies.size()];
+                for (int i = 0; i < enemies.size(); i++) {
+                    enemyHpBefore[i] = enemies.get(i).getHealth();
+                }
+            }
+
             if (player.updateCombat(delta, enemies)) {
-                cameraShake.shake(2f, 0.12f);
+                hitstopTimer = HITSTOP_DURATION;
+                cameraShake.shake(2.4f, 0.12f);
                 game.soundManager.playEnemyHitSound();
-                for (Enemy enemy : enemies) {
-                    if (enemy.isAlive() && enemy.isHurt()) {
+                for (int i = 0; i < enemies.size(); i++) {
+                    Enemy enemy = enemies.get(i);
+                    int dmg = enemyHpBefore != null ? enemyHpBefore[i] - enemy.getHealth() : 0;
+                    if (dmg > 0) {
                         float hitX = enemy.getPosition().x + enemy.getWidth() / 2f;
                         float hitY = enemy.getPosition().y + enemy.getHeight() / 2f;
+                        spawnDamagePopup(hitX, enemy.getPosition().y + enemy.getHeight() + 6f, dmg);
                         particleManager.spawnMeleeHit(
                             hitX,
                             hitY,
@@ -497,6 +545,7 @@ public class GameScreen implements Screen {
             hud.setKeyCount(
                 gameRules.getCollectedKeyCount()
             );
+            }
         }
             else{
                 switch(pauseMenu.update(width,height)){
@@ -546,6 +595,16 @@ public class GameScreen implements Screen {
         if (paused) {
             pauseMenu.render(game.batch,game.shapeRenderer,game.menuFont,width,height);
         }
+
+        if (fadeInAlpha > 0f) {
+            Gdx.gl.glEnable(GL20.GL_BLEND);
+            Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+            game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+            game.shapeRenderer.setColor(0f, 0f, 0f, fadeInAlpha);
+            game.shapeRenderer.rect(0f, 0f, game.camera.viewportWidth, game.camera.viewportHeight);
+            game.shapeRenderer.end();
+            Gdx.gl.glDisable(GL20.GL_BLEND);
+        }
     }
 
     /** Centers the playfield while preserving its aspect ratio.
@@ -572,10 +631,17 @@ public class GameScreen implements Screen {
             )
         );
 
-// Follow the player.
+// Follow the player smoothly with slight look-ahead.
+        float targetX = player.getCenterX() + player.getCurrentDirection().dx() * CAMERA_LOOK_AHEAD;
+        float targetY = player.getCenterY() + player.getCurrentDirection().dy() * CAMERA_LOOK_AHEAD;
+        if (shakeDelta > 0f) {
+            float lerp = 1f - (float) Math.exp(-CAMERA_SMOOTHING * shakeDelta);
+            camFocusX += (targetX - camFocusX) * lerp;
+            camFocusY += (targetY - camFocusY) * lerp;
+        }
         camera.position.set(
-            player.getCenterX(),
-            player.getCenterY(),
+            camFocusX,
+            camFocusY,
             0f
         );
 
@@ -634,6 +700,7 @@ public class GameScreen implements Screen {
         }
 
         particleManager.render(game.batch);
+        renderDamagePopups();
 
         doorArrow.render(
             game.batch,
@@ -643,10 +710,71 @@ public class GameScreen implements Screen {
 
         game.batch.end();
 
+        renderEnemyHealthBars();
+
         if (game.isFogEnabled()) {
             FogRenderer.render(game.shapeRenderer, camera,game.camera, player.getCenterX(), player.getCenterY());
         }
 
+    }
+
+    private void spawnDamagePopup(float x, float y, int amount) {
+        DamagePopup popup = new DamagePopup();
+        popup.x = x;
+        popup.y = y;
+        popup.maxLife = 0.55f;
+        popup.life = popup.maxLife;
+        popup.text = "-" + amount;
+        damagePopups.add(popup);
+    }
+
+    private void updateDamagePopups(float delta) {
+        for (int i = damagePopups.size() - 1; i >= 0; i--) {
+            DamagePopup popup = damagePopups.get(i);
+            popup.life -= delta;
+            if (popup.life <= 0f) {
+                damagePopups.remove(i);
+                continue;
+            }
+            popup.y += 32f * delta;
+        }
+    }
+
+    private void renderDamagePopups() {
+        if (damagePopups.isEmpty()) {
+            return;
+        }
+        float oldScaleX = game.menuFont.getData().scaleX;
+        float oldScaleY = game.menuFont.getData().scaleY;
+        game.menuFont.getData().setScale(0.55f);
+        for (DamagePopup popup : damagePopups) {
+            float alpha = Math.max(0f, popup.life / popup.maxLife);
+            game.menuFont.setColor(1f, 0.9f, 0.25f, alpha);
+            game.menuFont.draw(game.batch, popup.text, popup.x - 10f, popup.y);
+        }
+        game.menuFont.setColor(Color.WHITE);
+        game.menuFont.getData().setScale(oldScaleX, oldScaleY);
+    }
+
+    private void renderEnemyHealthBars() {
+        game.shapeRenderer.setProjectionMatrix(camera.combined);
+        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
+        for (Enemy enemy : enemies) {
+            if (!enemy.isAlive() || enemy.getHealth() >= enemy.getMaxHealth()) {
+                continue;
+            }
+            float barWidth = 28f;
+            float barHeight = 4f;
+            float bx = enemy.getPosition().x + (enemy.getWidth() - barWidth) / 2f;
+            float by = enemy.getPosition().y + enemy.getHeight() + 4f;
+            float ratio = Math.max(0f, (float) enemy.getHealth() / enemy.getMaxHealth());
+
+            game.shapeRenderer.setColor(0.12f, 0.12f, 0.14f, 0.85f);
+            game.shapeRenderer.rect(bx - 1f, by - 1f, barWidth + 2f, barHeight + 2f);
+            game.shapeRenderer.setColor(0.92f, 0.22f, 0.22f, 1f);
+            game.shapeRenderer.rect(bx, by, barWidth * ratio, barHeight);
+        }
+        game.shapeRenderer.end();
     }
 
     /** Extends the station's space tile above the map without changing collision or map data. */

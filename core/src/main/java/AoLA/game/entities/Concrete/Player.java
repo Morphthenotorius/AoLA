@@ -231,8 +231,9 @@ public class Player extends Living implements Attacker {
      * @return true if at least one target took damage
      */
     public boolean handleAttackInput(boolean pressed, float delta, List<? extends Living> targets) {
+        combat.queueAttack(pressed);
         if (!combat.isAttacking()) {
-            if (!pressed || !canAttack()) {
+            if (!canAttack() || !combat.consumeBufferedAttack()) {
                 return false;
             }
 
