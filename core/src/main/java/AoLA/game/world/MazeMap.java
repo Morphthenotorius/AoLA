@@ -1,6 +1,7 @@
 package AoLA.game.world;
 
 import AoLA.game.Trap;
+import AoLA.game.entities.Concrete.HealthPotion;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
@@ -40,6 +41,7 @@ public class MazeMap implements Disposable {
     public static final String PLAYER_SPAWN_NAME = "PlayerSpawn";
     /** Enemies object layer. */
     public static final String ENEMIES_OBJECT_LAYER = "enemiesObjects";
+    public static final String PICKUPS_OBJECT_LAYER = "pickupsObjects";
 
     private final TiledMap map;
     private final TiledMapTileLayer wallsLayer;
@@ -52,6 +54,7 @@ public class MazeMap implements Disposable {
     private final int randomCoinCount;
     private final boolean[][] walls;
     private final Array<Trap> traps = new Array<>();
+    private final Array<HealthPotion> healthPotions = new Array<>();
     private static final float COIN_RESPAWN_SECONDS = 12f;
     private final Array<TiledMapTileMapObject> randomCoins = new Array<>();
     private float coinRespawnTime;
@@ -87,6 +90,7 @@ public class MazeMap implements Disposable {
         buildWallGrid();
         renderer = new OrthogonalTiledMapRenderer(map, 1f, batch);
         loadTraps();
+        loadHealthPotions();
     }
 
     /** Spawn coins.
@@ -223,6 +227,27 @@ public class MazeMap implements Disposable {
             int damage = object.getProperties().get("damage", 1, Integer.class);
             traps.add(new Trap(bounds.x, bounds.y, bounds.width, bounds.height, damage, 1.5f, 1f));
         }
+    }
+
+    private void loadHealthPotions(){
+        MapLayer layer = map.getLayers().get(PICKUPS_OBJECT_LAYER);
+        if(layer == null){
+            return;
+        }
+
+        for(MapObject object : layer.getObjects()){
+            if(!(object instanceof TiledMapTileMapObject)){
+                continue;
+            }
+            String type =  object.getProperties().get("type", String.class);
+            if("HealthPotion".equals(type)){
+                healthPotions.add(new HealthPotion((TiledMapTileMapObject) object,HealthPotion.DEFAULT_HEALTH_AMOUNT));
+            }
+        }
+    }
+
+    public Array<HealthPotion> getHealthPotions() {
+        return healthPotions;
     }
 
     /** Returns traps.

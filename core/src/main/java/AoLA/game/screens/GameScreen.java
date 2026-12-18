@@ -445,6 +445,7 @@ public class GameScreen implements Screen {
                 game.soundManager.playCoinSound();
             }
             maze.updateCoinRespawns(delta, player.getBounds());
+            collisionManager.collectHealthPotions(player);
 
             for (Enemy enemy : enemies) {
                 enemy.update(delta);
