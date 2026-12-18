@@ -21,7 +21,7 @@ public class HealthPotion {
     }
 
     public boolean applyTo(Living target){
-        if(collected || target == null || target.getHealth() >= target.getMaxHealth()){
+        if(collected || target == null){
             return false;
         }
         if(!bounds.overlaps(target.getBounds())){
