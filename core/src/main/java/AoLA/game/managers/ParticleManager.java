@@ -16,6 +16,7 @@ public class ParticleManager {
         float size;
         float length;
         float rotation;
+        boolean dust;
         final Color color = new Color();
 
         public Particle(float x, float y, float vx,float vy, float maxLife, float size, float length, float rotation){
@@ -30,7 +31,9 @@ public class ParticleManager {
             this.rotation = rotation;
         }
     }
-
+    private static final float DUST_SPAWN_INTERVAL = 0.065f;
+    private static final float DUST_GRAVITY = 40f;
+    private float dustTimer;
     private final Array<Particle> activeParticles = new Array<>();
     private final Texture pixelTexture;
 
@@ -146,10 +149,76 @@ public class ParticleManager {
         }
     }
 
+    public void spawnFootstepDust(float x, float y, float dirX, float dirY) {
+        if (dustTimer > 0f) {
+            return;
+        }
+        float len = (float) Math.hypot(dirX, dirY);
+        if (len <= 0.001f) {
+            return;
+        }
+        dustTimer = DUST_SPAWN_INTERVAL;
+
+        float nx = dirX / len;
+        float ny = dirY / len;
+        float perpX = -ny;
+        float perpY = nx;
+
+        // Yumşaq, havaya qalxıb dağılan əsas toz buludcuqları
+        int puffCount = MathUtils.random(4, 6);
+        for (int i = 0; i < puffCount; i++) {
+            float side = MathUtils.random(-7f, 7f);
+            float posX = x - nx * MathUtils.random(5f, 11f) + perpX * side;
+            float posY = y + MathUtils.random(-2f, 2f) + perpY * side * 0.35f;
+
+            float vx = -nx * MathUtils.random(18f, 48f) + perpX * MathUtils.random(-22f, 22f);
+            float vy = MathUtils.random(14f, 34f) - ny * MathUtils.random(4f, 14f);
+
+            float maxLife = MathUtils.random(0.28f, 0.44f);
+            float puffSize = MathUtils.random(4.5f, 8.5f);
+            float rotation = MathUtils.random(0f, 360f);
+
+            Particle puff = new Particle(posX, posY, vx, vy, maxLife, puffSize, puffSize, rotation);
+            puff.dust = true;
+
+            int tone = MathUtils.random(2);
+            if (tone == 0) {
+                puff.color.set(0.84f, 0.80f, 0.72f, 0.38f); // açıq toz buludu
+            } else if (tone == 1) {
+                puff.color.set(0.72f, 0.67f, 0.59f, 0.42f); // orta torpaq tozu
+            } else {
+                puff.color.set(0.60f, 0.56f, 0.49f, 0.34f); // isti kölgəli toz
+            }
+
+            activeParticles.add(puff);
+        }
+
+        // Ayaq altından sıçrayan 2-3 xırda torpaq zərrəciyi
+        int speckCount = MathUtils.random(2, 3);
+        for (int i = 0; i < speckCount; i++) {
+            float side = MathUtils.random(-5f, 5f);
+            float posX = x - nx * 7f + perpX * side;
+            float posY = y + MathUtils.random(-1f, 2f) + perpY * side * 0.3f;
+
+            float vx = -nx * MathUtils.random(30f, 65f) + perpX * MathUtils.random(-26f, 26f);
+            float vy = MathUtils.random(22f, 44f) - ny * MathUtils.random(0f, 10f);
+
+            float maxLife = MathUtils.random(0.18f, 0.28f);
+            float speckSize = MathUtils.random(1.8f, 2.8f);
+            float rotation = MathUtils.random(0f, 360f);
+
+            Particle speck = new Particle(posX, posY, vx, vy, maxLife, speckSize, speckSize, rotation);
+            speck.dust = true;
+            speck.color.set(0.50f, 0.46f, 0.40f, 0.65f);
+
+            activeParticles.add(speck);
+        }
+    }
     /** Advances particles and removes expired ones.
      * @param delta elapsed time in seconds
      */
     public void update(float delta) {
+        dustTimer = Math.max(0f, dustTimer - delta);
         for (int i = activeParticles.size - 1; i >= 0; i--) {
             Particle p = activeParticles.get(i);
             p.life -= delta;
@@ -161,8 +230,12 @@ public class ParticleManager {
             p.x += p.vx * delta;
             p.y += p.vy * delta;
 
-            // Slow each spark over time to simulate air resistance.
-            float drag = (float) Math.exp(-8f * delta);
+            if (p.dust) {
+                p.vy -= DUST_GRAVITY * delta;
+            }
+
+            float dragRate = p.dust ? 4.2f : 8f;
+            float drag = (float) Math.exp(-dragRate * delta);
             p.vx *= drag;
             p.vy *= drag;
         }
@@ -177,18 +250,31 @@ public class ParticleManager {
         }
 
         for (Particle p : activeParticles) {
-            float alpha = (p.life / p.maxLife) * p.color.a;
-            float currentLength = p.length * (0.5f + 0.5f * alpha);
+            float lifeRatio = p.life / p.maxLife;
+            float alpha = lifeRatio * p.color.a;
+            float currentLength;
+            float currentSize;
+
+            if (p.dust) {
+                float progress = 1f - lifeRatio;
+                float scale = 0.85f + 0.65f * progress;
+                alpha = lifeRatio * lifeRatio * p.color.a;
+                currentLength = p.length * scale;
+                currentSize = p.size * scale;
+            } else {
+                currentLength = p.length * (0.5f + 0.5f * alpha);
+                currentSize = p.size;
+            }
 
             batch.setColor(p.color.r, p.color.g, p.color.b, alpha);
             batch.draw(
                 pixelTexture,
                 p.x - currentLength / 2f,
-                p.y - p.size / 2f,
+                p.y - currentSize / 2f,
                 currentLength / 2f,
-                p.size / 2f,
+                currentSize / 2f,
                 currentLength,
-                p.size,
+                currentSize,
                 1f,
                 1f,
                 p.rotation,

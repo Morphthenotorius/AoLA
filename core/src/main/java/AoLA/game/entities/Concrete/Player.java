@@ -241,7 +241,7 @@ public class Player extends Living implements Attacker {
                 return combat.triggerImmediate(this, targets);
             }
             stopAnimation();
-            combat.startAttack();
+            combat.startAttack(this, targets);
             return false;
         }
 
@@ -273,7 +273,7 @@ public class Player extends Living implements Attacker {
             spriteWidth *= scale;
             spriteHeight *= scale;
             drawY += getAttackYOffset();
-        } else if (!isMoving && idleAnimations != null) {
+        } else if (getHurtFrame() == null && !isMoving && idleAnimations != null) {
             float scale = getIdleScale();
             spriteWidth *= scale;
             spriteHeight *= scale;

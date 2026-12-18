@@ -377,7 +377,20 @@ public class GameScreen implements Screen {
                     timeoutSoundPlayed = true;
                 }
 
+                float prevX = player.getBounds().x;
+                float prevY = player.getBounds().y;
+
                 player.update(delta);
+
+                float dx = player.getBounds().x - prevX;
+                float dy = player.getBounds().y - prevY;
+                boolean actuallyMoved = Math.abs(dx) > 0.001f || Math.abs(dy) > 0.001f;
+
+                if (player.isSprinting() && actuallyMoved) {
+                    float footX = player.getBounds().x + player.getBounds().width * 0.5f;
+                    float footY = player.getBounds().y + 8f;
+                    particleManager.spawnFootstepDust(footX, footY, dx, dy);
+                }
 
                 // Transforming sound
                 if (!wasActivating && akber.isActivatingOmnitrix()) {
