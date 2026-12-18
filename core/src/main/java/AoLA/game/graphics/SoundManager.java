@@ -3,6 +3,7 @@ package AoLA.game.graphics;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.audio.Music;
 import com.badlogic.gdx.audio.Sound;
+import com.badlogic.gdx.math.MathUtils;
 
 /** Owns background music and sound effects for the game.
  */
@@ -103,29 +104,33 @@ public class SoundManager {
     /** Play key sound.
      */
     public void playKeySound() {
-        if (effectsEnabled) keySound.play(0.5f);
+        playWithPitch(keySound, 0.94f, 1.06f);
     }
 
     /** Play coin sound.
      */
     public void playCoinSound() {
-        if (effectsEnabled) coinSound.play(0.5f);
+        playWithPitch(coinSound, 0.93f, 1.08f);
     }
 
-    /** Play damage sound.
-     */
     /** Plays a random player damage sound. */
     public void playDamageSound() {
         if (effectsEnabled) {
-            int random = com.badlogic.gdx.math.MathUtils.random(0, 2);
-            damageSounds[random].play(0.5f);
+            int random = MathUtils.random(0, damageSounds.length - 1);
+            playWithPitch(damageSounds[random], 0.92f, 1.08f);
         }
     }
     /** Plays a random enemy hit sound. */
     public void playEnemyHitSound() {
         if (effectsEnabled) {
-            int random = com.badlogic.gdx.math.MathUtils.random(0, 2);
-            enemyHitSounds[random].play(0.5f);
+            int random = MathUtils.random(0, enemyHitSounds.length - 1);
+            playWithPitch(enemyHitSounds[random], 0.90f, 1.12f);
+        }
+    }
+
+    private void playWithPitch(Sound sound, float minPitch, float maxPitch) {
+        if (effectsEnabled) {
+            sound.play(0.5f, MathUtils.random(minPitch, maxPitch), 0f);
         }
     }
     /** Plays the transformation sound. */
