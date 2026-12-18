@@ -2,6 +2,14 @@
 
 A top-down desktop maze adventure built with Java and libGDX. Pick your character, explore a dungeon or space station, collect keys and coins, and find your way past traps and enemies to the exit.
 
+## Story
+
+Akber was an ordinary student until one evening, while exercising, he was abducted by aliens and taken to an orbital station. After becoming the subject of their experiments, he escapes and discovers the Hypertrix, a device that lets him transform into powerful alien forms.
+
+As Akber fights through the station and its corridors, he uncovers a secret: his captors are connected to beings from ancient Britain. Skeletons and ghosts haunt their facilities, while iron knights and arcane mages guard their secrets. With the Hypertrix and his newfound abilities, Akber makes his way past them in search of an escape.
+
+In the station corridors, Akber destroys a console to break free. The explosion sends him back through time, and he crash-lands in ancient Britain. Surrounded by the forces behind the mystery, he must find his way through the old kingdom and escape.
+
 ## Requirements
 
 - JDK 21, as configured for the Gradle daemon
@@ -19,7 +27,7 @@ From the project directory on Linux or macOS:
 ./gradlew lwjgl3:run
 ```
 
-On Windows, use `gradlew.bat build` and `gradlew.bat lwjgl3:run`. The desktop run task uses `assets/` as its working directory.
+The desktop run task uses `assets/` as its working directory. The current repository includes the Unix `gradlew` script but does not include `gradlew.bat`; a Windows wrapper script must be added before using the wrapper directly on Windows.
 
 ## Controls
 
@@ -39,6 +47,14 @@ On Windows, use `gradlew.bat build` and `gradlew.bat lwjgl3:run`. The desktop ru
 3. Find keys to open their matching doors, collect coins, avoid traps and enemies, and reach the exit with a key. Enemy spawn markers randomly choose among Skeleton, Ghost, Iron Knight, and Arcane Mage.
 
 The pause menu contains Resume, Load Map, Settings, Restart, Leaderboard, and Exit to Menu. Restart clears the current level's saved progress. Victory and game-over screens offer replay and a way back to the menu.
+
+### Gameplay
+
+- **Health and stamina:** Enemies and traps damage the player. Sprinting uses stamina; it recovers over time. The game ends when health reaches zero.
+- **Keys and doors:** Collect a key to unlock doors with its matching ID. At least one collected key is required to finish a map; keys do not carry to the next stage.
+- **Coins and time:** Coins contribute to the score, and the timer records elapsed play time. Both carry between campaign stages.
+- **Health potions:** Touch a potion to collect it and restore up to 20 health. Health cannot exceed its maximum; the potion is consumed even when health is already full. Potions are available in all three campaign maps.
+- **Enemies:** Skeletons, Ghosts, Iron Knights and Arcane Mages can be encountered while exploring. Attack with the left mouse button and avoid their attacks and the map's traps.
 
 ## HUD, leaderboard, and save
 
@@ -62,7 +78,20 @@ The menu screens use an animated space background, with drifting clouds and an a
 
 The campaign uses `STATION.properties`, `CORRIDORS.properties`, and `BRITAIN.properties` in that order. Complete each map to unlock and enter the next one. Health, coins, and elapsed time carry between stages; keys are specific to each map. Unlocked maps may also be selected separately, but only a run started on the first map can be recorded as a complete campaign result.
 
-The game loads properties maps using its own loader, with tile images referenced through a shared catalog under `assets/maps/`. The selector checks that a map loads and has an exit, but missing player spawn falls back to a default position; it does not verify reachability. The exit arrow targets one exit rather than selecting the nearest of several exits. The properties format and validation should be checked against the course requirements.
+### Map format
+
+Maps are `.properties` files in `assets/maps/`, loaded by `PropertiesMapLoader`. They use the project's layer-based format, rather than a simple `x,y=value` grid. `meta.width`, `meta.height`, `meta.tilewidth` and `meta.tileheight` describe the grid; tileset entries reference image definitions in `assets/maps/shared/tilesets.properties`.
+
+Tile layers use numbered rows. Comma-separated tile IDs describe cells from left to right; `0` is an empty cell and `*` repeats a tile ID. For example:
+
+```properties
+layer.0=ground;tiles;true;1.0;0.0;0.0
+layer.0.row.0=0*4,1*3,0*2
+```
+
+Object layers contain numbered objects with a name, position, dimensions, tile ID and typed attributes such as `keyId=i:2` or `type=s:HealthPotion`. Layer and object numbers must be consecutive, starting at zero. See the existing maps for working examples of spawn, exit, key, door, trap, enemy and potion entries.
+
+The selector attempts to load a selected map and checks for an exit. A missing player spawn falls back to a default position; the loader does not verify that the exit is reachable. The exit arrow targets one exit rather than selecting the nearest of several. Compatibility with other `.properties` map formats is not implemented.
 
 ## Project structure
 
@@ -90,4 +119,9 @@ The work was collaborative; the responsibilities below describe the project's ma
 ## Dependencies and acknowledgements
 
 The core module uses libGDX and its FreeType extension. Desktop uses the libGDX LWJGL3 backend and desktop natives. Gradle plugins include Foojay Resolver and Construo; optional GraalVM support is disabled by default. See the Gradle files for exact dependencies.
+
+### Artwork and assets
+
+- Some images and artwork were generated with ChatGPT.
+- The project also uses assets sourced from [itch.io](https://itch.io/). Individual asset creators and license terms should be credited alongside their packs.
 - Additional artwork uses the [N3XUS Starter](https://n3xus.dev/) pack. Review its license and attribution/distribution requirements before publishing.
