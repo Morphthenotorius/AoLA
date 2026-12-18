@@ -64,17 +64,20 @@ public class CharacterSelectScreen extends ScreenAdapter {
     /** {@inheritDoc} */
     @Override public void render(float delta) {
         int width = Gdx.graphics.getWidth(), height = Gdx.graphics.getHeight();
-        float scale = MenuButton.scaleFor(width, height);
-        float panelWidth = Math.min(400f, width * 0.90f);
-        float panelHeight = Math.min(470f, height * 0.90f);
+        float menuScale = Gdx.graphics.isFullscreen()
+            ? Math.max(1f, Math.min(1.5f, Math.min(width / 1280f, height / 720f)))
+            : 1f;
+        float scale = MenuButton.scaleFor(width, height) * menuScale;
+        float panelWidth = Math.min(400f * menuScale, width * 0.90f);
+        float panelHeight = Math.min(470f * menuScale, height * 0.90f);
         float panelX = (width - panelWidth) / 2f, panelY = (height - panelHeight) / 2f;
         float center = width / 2f;
-        float arrowWidth = Math.min(60f, panelWidth * 0.18f);
-        float arrowHeight = Math.min(45f, panelHeight * 0.11f);
+        float arrowWidth = Math.min(60f * menuScale, panelWidth * 0.18f);
+        float arrowHeight = Math.min(45f * menuScale, panelHeight * 0.11f);
         left.setBounds(center - panelWidth * 0.32f, panelY + panelHeight * 0.58f, arrowWidth, arrowHeight);
         right.setBounds(center + panelWidth * 0.32f, panelY + panelHeight * 0.58f, arrowWidth, arrowHeight);
-        float buttonWidth = Math.min(190f, panelWidth * 0.60f);
-        float buttonHeight = Math.min(43f, panelHeight * 0.095f);
+        float buttonWidth = Math.min(190f * menuScale, panelWidth * 0.60f);
+        float buttonHeight = Math.min(43f * menuScale, panelHeight * 0.095f);
         select.setBounds(center, panelY + panelHeight * 0.28f, buttonWidth, buttonHeight);
         back.setBounds(center, panelY + panelHeight * 0.16f, buttonWidth, buttonHeight);
         if (left.isClicked() || right.isClicked()

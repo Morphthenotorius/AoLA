@@ -72,14 +72,17 @@ public class LevelSelectScreen extends ScreenAdapter {
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
-        float scale = MenuButton.scaleFor(width, height);
-        float panelWidth = Math.min(400f, width * 0.90f);
-        float panelHeight = Math.min(490f, height * 0.92f);
+        float menuScale = Gdx.graphics.isFullscreen()
+            ? Math.max(1f, Math.min(1.5f, Math.min(width / 1280f, height / 720f)))
+            : 1f;
+        float scale = MenuButton.scaleFor(width, height) * menuScale;
+        float panelWidth = Math.min(400f * menuScale, width * 0.90f);
+        float panelHeight = Math.min(490f * menuScale, height * 0.92f);
         float panelX = (width - panelWidth) / 2f;
         float panelY = (height - panelHeight) / 2f;
-        float buttonWidth = Math.min(220f, panelWidth * 0.65f);
-        float buttonHeight = Math.min(43f, panelHeight * 0.09f);
-        float gap = Math.min(11f, panelHeight * 0.025f);
+        float buttonWidth = Math.min(220f * menuScale, panelWidth * 0.65f);
+        float buttonHeight = Math.min(43f * menuScale, panelHeight * 0.09f);
+        float gap = Math.min(11f * menuScale, panelHeight * 0.025f);
         float top = panelY + panelHeight * 0.72f;
         for (int i = 0; i < buttons.length; i++) {
             buttons[i].setBounds(width / 2f, top - buttonHeight / 2f - i * (buttonHeight + gap),

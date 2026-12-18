@@ -189,35 +189,51 @@ public class HealthBar {
         float stamina,
         float maxStamina
     ) {
-        float barX = x + width * 0.36f;
-        float barWidth = width * 0.575f;
-        float barHeight = height * 0.09f;
+        float barX = x + width * 0.353f;
+        float barWidth = width * 0.581f;
+        float bevel = width * 0.004f;
 
         float healthY = y + height * 0.43f;
         float staminaY = y + height * 0.24f;
 
         float healthPercent = MathUtils.clamp(
-            displayedHealth / 100f, 0f, 1f
+            displayedHealth / 100f,
+            0f,
+            1f
         );
 
         float staminaPercent = 0f;
 
         if (maxStamina > 0f) {
             staminaPercent = MathUtils.clamp(
-                stamina / maxStamina, 0f, 1f
+                stamina / maxStamina,
+                0f,
+                1f
             );
         }
 
         batch.setColor(getHealthColor());
-        batch.draw(
-            pixel, barX, healthY,
-            barWidth * healthPercent, barHeight
+
+        drawBeveledFill(
+            batch,
+            barX,
+            healthY,
+            barWidth,
+            height * 0.10f,
+            bevel,
+            healthPercent
         );
 
         batch.setColor(Color.BLUE);
-        batch.draw(
-            pixel, barX, staminaY,
-            barWidth * staminaPercent, barHeight
+
+        drawBeveledFill(
+            batch,
+            barX,
+            staminaY,
+            barWidth,
+            height * 0.095f,
+            bevel,
+            staminaPercent
         );
 
         batch.setColor(Color.WHITE);
@@ -227,5 +243,63 @@ public class HealthBar {
      */
     public void dispose() {
         pixel.dispose();
+    }
+    /**
+     * Draws a filled bar with corners matching the HUD frame.
+     *
+     * @param batch active sprite batch
+     * @param x left edge of the bar
+     * @param y bottom edge of the bar
+     * @param width maximum bar width
+     * @param height bar height
+     * @param bevel corner inset
+     * @param fraction filled part between zero and one
+     */
+    private void drawBeveledFill(
+        SpriteBatch batch,
+        float x,
+        float y,
+        float width,
+        float height,
+        float bevel,
+        float fraction
+    ) {
+        float end = x + width * fraction;
+        float cornerHeight = height * 0.24f;
+
+        float middleWidth = Math.max(0f, end - x);
+
+        float edgeWidth = Math.max(
+            0f,
+            Math.min(end, x + width - bevel) - (x + bevel)
+        );
+
+        if (middleWidth > 0f) {
+            batch.draw(
+                pixel,
+                x,
+                y + cornerHeight,
+                middleWidth,
+                height - 2f * cornerHeight
+            );
+        }
+
+        if (edgeWidth > 0f) {
+            batch.draw(
+                pixel,
+                x + bevel,
+                y,
+                edgeWidth,
+                cornerHeight
+            );
+
+            batch.draw(
+                pixel,
+                x + bevel,
+                y + height - cornerHeight,
+                edgeWidth,
+                cornerHeight
+            );
+        }
     }
 }

@@ -26,6 +26,8 @@ public final class SaveManager {
         public int stageStartCoins;
         /** Total elapsed seconds when this map was entered. */
         public float stageStartElapsed;
+        /** Whether this run started on the first campaign map. */
+        public boolean campaignRun;
         /** Whether Akber10 was selected. */
         public boolean akber10;
         /** Directly selected alien sprite path, or null. */

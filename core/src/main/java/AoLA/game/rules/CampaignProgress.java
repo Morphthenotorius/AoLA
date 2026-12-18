@@ -5,10 +5,12 @@ import com.badlogic.gdx.Preferences;
 /** Stores which campaign maps are unlocked on this device. */
 public final class CampaignProgress {
     private static final String[] MAPS = {
-        "maps/orbital-station.properties",
-        "maps/station-corridors.properties",
-        "maps/britain-crash-site.properties"
+        "maps/STATION.properties",
+        "maps/CORRIDORS.properties",
+        "maps/BRITAIN.properties"
     };
+    /** Stable identifier for completed runs across all three campaign maps. */
+    public static final String LEADERBOARD_ID = "complete-campaign-v1";
     private static final String UNLOCKED = "highestUnlockedStage";
     private final Preferences preferences;
 

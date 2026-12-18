@@ -35,16 +35,19 @@ public class SettingsScreen extends ScreenAdapter {
     public void render(float delta) {
         int width = Gdx.graphics.getWidth();
         int height = Gdx.graphics.getHeight();
-        float scale = MenuButton.scaleFor(width, height);
-        float panelWidth = Math.min(380f, width * 0.9f);
-        float panelHeight = Math.min(470f, height * 0.9f);
+        float menuScale = Gdx.graphics.isFullscreen()
+            ? Math.max(1f, Math.min(1.5f, Math.min(width / 1280f, height / 720f)))
+            : 1f;
+        float scale = MenuButton.scaleFor(width, height) * menuScale;
+        float panelWidth = Math.min(380f * menuScale, width * 0.9f);
+        float panelHeight = Math.min(470f * menuScale, height * 0.9f);
         float panelX = (width - panelWidth) / 2f;
         float panelY = (height - panelHeight) / 2f;
-        float buttonHeight = Math.min(55f, panelHeight * 0.12f);
-        float gap = Math.min(15f, panelHeight * 0.03f);
-        float buttonWidth = Math.min(240f, panelWidth * 0.72f);
+        float buttonHeight = Math.min(55f * menuScale, panelHeight * 0.12f);
+        float gap = Math.min(15f * menuScale, panelHeight * 0.03f);
+        float buttonWidth = Math.min(240f * menuScale, panelWidth * 0.72f);
         float top = panelY + panelHeight * 0.55f;
-        float barWidth = Math.min(220f, panelWidth * 0.64f);
+        float barWidth = Math.min(220f * menuScale, panelWidth * 0.64f);
         float barX = (width - barWidth) / 2f;
         float barY = panelY + panelHeight * 0.66f;
         float barHeight = Math.max(8f, 12f * scale);
