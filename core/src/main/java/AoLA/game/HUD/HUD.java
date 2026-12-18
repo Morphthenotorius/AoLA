@@ -131,10 +131,10 @@ public class HUD {
 
 // The Location of the profile
         portraitRect.set(
-            frameX + frameWidth * 0.065f,
-            frameY + frameHeight * 0.17f,
-            frameWidth * 0.23f,
-            frameWidth * 0.23f
+            frameX + frameWidth * 0.062f,
+            frameY + frameHeight * 0.165f,
+            frameWidth * 0.232f,
+            frameWidth * 0.232f
         );
 // The Location Of Health percentage
         bar.set(
@@ -155,9 +155,8 @@ public class HUD {
         }
         batch.setColor(Color.WHITE);
         if (portrait != null) {
-            float inset = portraitRect.width * 0.055f;
-            batch.draw(portrait, portraitRect.x + inset, portraitRect.y + inset,
-                portraitRect.width - inset * 2f, portraitRect.height - inset * 2f);
+            batch.draw(portrait, portraitRect.x, portraitRect.y,
+                portraitRect.width, portraitRect.height);
         }
         batch.setColor(Color.WHITE);
 
@@ -242,14 +241,19 @@ public class HUD {
         int sourceWidth = right - left;
         int sourceHeight = bottom - top;
         int size = 256;
-        float scale = Math.min(size * 0.98f / sourceWidth, size * 0.98f / sourceHeight);
+        // Frame the head more closely while keeping it within the circular opening.
+        float scale = Math.min(size * 1.12f / sourceWidth, size * 1.20f / sourceHeight);
         int drawWidth = Math.round(sourceWidth * scale);
         int drawHeight = Math.round(sourceHeight * scale);
         Pixmap portrait = new Pixmap(size, size, Pixmap.Format.RGBA8888);
         portrait.setBlending(Pixmap.Blending.None);
         portrait.setFilter(Pixmap.Filter.NearestNeighbour);
+        // Center wider, side-facing faces within the circular frame.
+        float horizontalShift = "Fangrage".equals(name) ? -0.06f
+            : "Howlstrike".equals(name) ? -0.04f : 0f;
         portrait.drawPixmap(sheet, left, top, sourceWidth, sourceHeight,
-            (size - drawWidth) / 2, Math.round((size - drawHeight) * 0.20f), drawWidth, drawHeight);
+            (size - drawWidth) / 2 + Math.round(size * horizontalShift),
+            Math.round(size * 0.06f), drawWidth, drawHeight);
         sheet.dispose();
         return portrait;
     }

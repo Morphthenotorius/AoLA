@@ -284,7 +284,7 @@ public class Player extends Living implements Attacker {
             spriteWidth *= scale;
             spriteHeight *= scale;
             drawY += getAttackYOffset();
-        } else if (!isMoving && idleAnimations != null) {
+        } else if (shouldAnimateIdle() && idleAnimations != null && getHurtFrame() == null) {
             float scale = getIdleScale();
             spriteWidth *= scale;
             spriteHeight *= scale;
@@ -486,19 +486,49 @@ public class Player extends Living implements Attacker {
         return sprinting;
     }
 
+    /** Matches the visible size of each idle sheet to its walking sheet.
+     * @return idle sprite scale
+     */
     protected float getIdleScale() {
-        return 1f;
+        String portrait = getHudPortraitPath();
+        if (portrait.contains("Embercore")) return 1.14f;
+        if (portrait.contains("Howlstrike") || portrait.contains("Rushclaw")) return 1.10f;
+        if (portrait.contains("Fangrage")) return 1.04f;
+        return 1.06f;
     }
 
+    /** Keeps the feet aligned when the idle sprite is scaled.
+     * @return vertical offset in world units
+     */
     protected float getIdleYOffset() {
-        return 0f;
+        String portrait = getHudPortraitPath();
+        if (portrait.contains("Embercore")) return -7f;
+        if (portrait.contains("Howlstrike")) return -6f;
+        if (portrait.contains("Rushclaw")) return -5f;
+        return -3f;
     }
 
+    /** Matches attack sprites to the visible size of each walking sprite.
+     * @return attack sprite scale
+     */
     protected float getAttackScale() {
+        String portrait = getHudPortraitPath();
+        if (portrait.contains("Embercore")) return 1.14f;
+        if (portrait.contains("Rushclaw")) return 1.12f;
+        if (portrait.contains("AlphaAlien")) return 1.06f;
+        if (portrait.contains("Fangrage") || portrait.contains("Howlstrike")) return 1.04f;
         return ATTACK_SPRITE_SCALE;
     }
 
+    /** Aligns the attack sprite with the character's walking position.
+     * @return vertical offset in world units
+     */
     protected float getAttackYOffset() {
+        String portrait = getHudPortraitPath();
+        if (portrait.contains("Embercore")) return -6f;
+        if (portrait.contains("Rushclaw")) return -5f;
+        if (portrait.contains("AlphaAlien") || portrait.contains("Fangrage")
+            || portrait.contains("Howlstrike")) return -3f;
         return ATTACK_Y_OFFSET;
     }
 }

@@ -35,23 +35,4 @@ public class AlienTestPlayer extends Player {
         return attacks[direction];
     }
 
-    @Override
-    protected float getIdleScale() {
-        return 0.90f;
-    }
-
-    @Override
-    protected float getIdleYOffset() {
-        return 4f;
-    }
-
-    @Override
-    protected float getAttackScale() {
-        return 1f;
-    }
-
-    @Override
-    protected float getAttackYOffset() {
-        return 0f;
-    }
 }
