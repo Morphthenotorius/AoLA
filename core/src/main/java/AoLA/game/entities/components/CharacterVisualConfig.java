@@ -48,36 +48,36 @@ public class CharacterVisualConfig {
         String base = spritePath.substring(0, spritePath.lastIndexOf('.'));
         String portraitPath = spritePath.replace("Akber_V/", "hud/portraits/");
 
-        float idleScale = 1.06f;
-        float idleYOffset = -3f;
+        float idleScale = 1f;
+        float idleYOffset = 0f;
         float attackScale = 1f;
         float attackYOffset = 0f;
 
         if (spritePath.contains("Embercore")) {
-            idleScale = 1.14f;
-            idleYOffset = -7f;
-            attackScale = 1.14f;
-            attackYOffset = -6f;
+            idleScale = 1f;
+            idleYOffset = 0f;
+            attackScale = 1f;
+            attackYOffset = 0f;
         } else if (spritePath.contains("Howlstrike")) {
-            idleScale = 1.10f;
-            idleYOffset = -6f;
-            attackScale = 1.04f;
-            attackYOffset = -3f;
+            idleScale = 0.98f;
+            idleYOffset = 0f;
+            attackScale = 0.93f;
+            attackYOffset = 2f;
         } else if (spritePath.contains("Rushclaw")) {
-            idleScale = 1.10f;
-            idleYOffset = -5f;
-            attackScale = 1.12f;
-            attackYOffset = -5f;
+            idleScale = 0.91f;
+            idleYOffset = 3f;
+            attackScale = 0.90f;
+            attackYOffset = 3f;
         } else if (spritePath.contains("Fangrage")) {
-            idleScale = 1.04f;
-            idleYOffset = -3f;
-            attackScale = 1.04f;
-            attackYOffset = -3f;
+            idleScale = 0.93f;
+            idleYOffset = 2f;
+            attackScale = 0.94f;
+            attackYOffset = 2f;
         } else if (spritePath.contains("AlphaAlien")) {
-            idleScale = 1.06f;
-            idleYOffset = -3f;
-            attackScale = 1.06f;
-            attackYOffset = -3f;
+            idleScale = 1f;
+            idleYOffset = 0f;
+            attackScale = 1f;
+            attackYOffset = 0f;
         }
 
         return new CharacterVisualConfig(

@@ -9,6 +9,9 @@ import AoLA.game.managers.CollisionManager;
  *
  */
 public class Ghost extends Enemy {
+    private static final float VISUAL_WIDTH = 47f;
+    private static final float VISUAL_HEIGHT = 47f;
+    private static final float VISUAL_Y_OFFSET = 2f;
 
     public Ghost(
         float startX,
@@ -19,6 +22,7 @@ public class Ghost extends Enemy {
         CollisionManager collisionManager
     ) {
         super(startX, startY, endX, endY, 75f, 80, 12, target, 40f, 40f, collisionManager);
+        setVisualBounds(VISUAL_WIDTH, VISUAL_HEIGHT, VISUAL_Y_OFFSET);
         initFolderCombat("ghost");
         initCombatSpecs(280f, 360f, 48f, 1.5f);
         setRequiresLineOfSight(true);

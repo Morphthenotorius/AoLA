@@ -16,6 +16,10 @@ public class MeleeCombatComponent {
     private static final float ASSIST_HIT_REACH = 54f;
     private static final float ASSIST_MIN_ALIGNMENT = 0.5f;
     private static final float ATTACK_BUFFER_WINDOW = 0.10f;
+    private static final int COMBO_LENGTH = 3;
+    private static final float COMBO_RESET_WINDOW = 0.98f;
+    private static final int FINISHER_BONUS_DAMAGE = 14;
+    private static final float FINISHER_KNOCKBACK_MULTIPLIER = 2.35f;
     private static final float PUNCH_DURATION = 0.24f;
     private static final float LUNGE_START = 0.03f;
     private static final float LUNGE_END = 0.11f;
@@ -36,6 +40,9 @@ public class MeleeCombatComponent {
     private float assistDirX;
     private float assistDirY;
     private float bufferTimer;
+    private int comboCount;
+    private float comboResetTimer;
+    private boolean finisherAttack;
     private Runnable onSwing;
 
     public MeleeCombatComponent(AttackStats stats, CollisionManager collisionManager) {
@@ -46,6 +53,12 @@ public class MeleeCombatComponent {
     public void updateCooldown(float delta) {
         stats.update(delta);
         bufferTimer = Math.max(0f, bufferTimer - delta);
+        if (!attacking && comboResetTimer > 0f) {
+            comboResetTimer = Math.max(0f, comboResetTimer - delta);
+            if (comboResetTimer == 0f) {
+                comboCount = 0;
+            }
+        }
     }
 
     public void queueAttack(boolean pressed) {
@@ -70,6 +83,7 @@ public class MeleeCombatComponent {
         attacking = true;
         attackTime = 0f;
         impactProcessed = false;
+        advanceCombo();
 
         Direction dir = owner.getCurrentDirection();
         assistDirX = dir.dx();
@@ -91,13 +105,21 @@ public class MeleeCombatComponent {
         attacking = false;
         attackTime = 0f;
         bufferTimer = 0f;
+        finisherAttack = false;
     }
 
     public boolean triggerImmediate(Living owner, List<? extends Living> targets) {
+        advanceCombo();
         if (onSwing != null) {
             onSwing.run();
         }
         return performHit(owner, targets);
+    }
+
+    private void advanceCombo() {
+        comboCount = (comboCount % COMBO_LENGTH) + 1;
+        finisherAttack = (comboCount == COMBO_LENGTH);
+        comboResetTimer = COMBO_RESET_WINDOW;
     }
 
     public boolean updateAttack(Living owner, float delta, List<? extends Living> targets) {
@@ -132,6 +154,10 @@ public class MeleeCombatComponent {
         positionHitbox(owner.getBounds(), owner.getCurrentDirection());
 
         boolean hit = false;
+        int damage = finisherAttack ? stats.getDamage() + FINISHER_BONUS_DAMAGE : stats.getDamage();
+        float knockback = finisherAttack
+            ? stats.getKnockbackForce() * FINISHER_KNOCKBACK_MULTIPLIER
+            : stats.getKnockbackForce();
         for (Living target : targets) {
             if (target == owner || !target.isAlive()) {
                 continue;
@@ -144,9 +170,9 @@ public class MeleeCombatComponent {
             }
 
             int oldHealth = target.getHealth();
-            target.takeDamage(stats.getDamage());
+            target.takeDamage(damage);
             if (target.getHealth() < oldHealth) {
-                target.applyKnockback(owner.getPosition(), stats.getKnockbackForce());
+                target.applyKnockback(owner.getPosition(), knockback);
                 hit = true;
             }
         }
@@ -229,6 +255,10 @@ public class MeleeCombatComponent {
 
     public boolean isAttacking() {
         return attacking;
+    }
+
+    public boolean isFinisherAttack() {
+        return finisherAttack;
     }
 
     public void setOnSwing(Runnable onSwing) {

@@ -3,15 +3,15 @@ package AoLA.game.entities.Concrete.Enemies;
 import AoLA.game.entities.Abstract.Enemy;
 import AoLA.game.entities.Concrete.Player;
 import AoLA.game.managers.CollisionManager;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 
 /**
  * An armored melee enemy using 4x4 sprite sheets.
  *
  */
 public class IronKnight extends Enemy {
-    private static final float SPRITE_SIZE = 70f;
+    private static final float VISUAL_WIDTH = 74f;
+    private static final float VISUAL_HEIGHT = 86f;
+    private static final float VISUAL_Y_OFFSET = -2f;
 
     public IronKnight(
         float startX,
@@ -22,19 +22,9 @@ public class IronKnight extends Enemy {
         CollisionManager collisionManager
     ) {
         super(startX, startY, endX, endY, 65f, 140, 18, target, 32f, 64f, collisionManager);
+        setVisualBounds(VISUAL_WIDTH, VISUAL_HEIGHT, VISUAL_Y_OFFSET);
         initSheetCombat("iron_knight", "knight");
         initCombatSpecs(280f, 380f, 65f, 1.5f);
         setRequiresLineOfSight(true);
-    }
-
-    @Override
-    protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
-        batch.draw(
-            frame,
-            position.x + (width - SPRITE_SIZE) / 2f,
-            position.y,
-            SPRITE_SIZE,
-            SPRITE_SIZE
-        );
     }
 }

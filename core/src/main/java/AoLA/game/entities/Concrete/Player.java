@@ -175,6 +175,13 @@ public class Player extends Living implements Attacker {
         return currentAttack != null || combat.isAttacking();
     }
 
+    /** Checks whether the current or latest swing is the 3-hit combo finisher.
+     * @return true on the finisher hit
+     */
+    public boolean isFinisherAttack() {
+        return combat.isFinisherAttack();
+    }
+
     protected void cancelAttack() {
         currentAttack = null;
         combat.cancel();

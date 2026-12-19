@@ -48,6 +48,9 @@ public abstract class Enemy extends Living {
     private boolean attackAnimationPlaying = false;
     private float attackAnimationTime = 0f;
     private float stunTimer = 0f;
+    private float renderWidth;
+    private float renderHeight;
+    private float renderOffsetY;
 
     private Animation<TextureRegion>[] hurtAnimations;
     private Animation<TextureRegion> attackDown;
@@ -80,6 +83,37 @@ public abstract class Enemy extends Living {
         this.pointA = new Vector2(startX, startY);
         this.pointB = new Vector2(endX, endY);
         this.currentPatrolTarget = this.pointB;
+        this.renderWidth = width;
+        this.renderHeight = height;
+    }
+
+    /** Configures visual draw size and vertical offset without altering collision bounds.
+     * @param renderWidth visual width in world units
+     * @param renderHeight visual height in world units
+     * @param renderOffsetY vertical draw offset in world units
+     */
+    protected void setVisualBounds(float renderWidth, float renderHeight, float renderOffsetY) {
+        this.renderWidth = renderWidth;
+        this.renderHeight = renderHeight;
+        this.renderOffsetY = renderOffsetY;
+    }
+
+    /** Returns the top Y coordinate of the rendered enemy sprite.
+     * @return visual top Y in world units
+     */
+    public float getVisualTopY() {
+        return position.y + renderOffsetY + renderHeight;
+    }
+
+    @Override
+    protected void drawFrame(SpriteBatch batch, TextureRegion frame) {
+        batch.draw(
+            frame,
+            position.x + (width - renderWidth) / 2f,
+            position.y + renderOffsetY,
+            renderWidth,
+            renderHeight
+        );
     }
 
 

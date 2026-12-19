@@ -5,15 +5,10 @@ import AoLA.game.Main;
 import AoLA.game.Trap;
 import AoLA.game.Utilities.CameraShake;
 import AoLA.game.entities.Abstract.Enemy;
-import AoLA.game.entities.Abstract.EnemyFactory;
 import AoLA.game.entities.Concrete.Akber_V;
-import AoLA.game.entities.Concrete.Enemies.ArcaneMage;
-import AoLA.game.entities.Concrete.Enemies.Ghost;
-import AoLA.game.entities.Concrete.Enemies.IronKnight;
-import AoLA.game.entities.Concrete.Enemies.Skeleton;
 import AoLA.game.entities.Concrete.Player;
-import AoLA.game.graphics.FogRenderer;
 import AoLA.game.managers.CollisionManager;
+import AoLA.game.managers.EnemySpawner;
 import AoLA.game.managers.ParticleManager;
 import AoLA.game.rules.GameRules;
 import AoLA.game.rules.CampaignProgress;
@@ -26,17 +21,10 @@ import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
-import com.badlogic.gdx.maps.MapLayer;
-import com.badlogic.gdx.maps.MapObject;
-import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
-import com.badlogic.gdx.utils.ScreenUtils;
 
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
 
 /** Coordinates the gameplay world, HUD, and pause menu. */
 public class GameScreen implements Screen {
@@ -61,13 +49,10 @@ public class GameScreen implements Screen {
     private static final int VIEW_WIDTH = 1280;
     private static final int VIEW_HEIGHT = 720;
     private static final float HITSTOP_DURATION = 0.04f;
+    private static final float FINISHER_HITSTOP_DURATION = 0.10f;
     private static final float CAMERA_SMOOTHING = 9f;
     private static final float CAMERA_LOOK_AHEAD = 20f;
-
-    private static class DamagePopup {
-        float x, y, life, maxLife;
-        String text;
-    }
+    private static final boolean ENABLE_AMBIENT_PARTICLES = true;
 
     private final OrthographicCamera hudCamera = new OrthographicCamera();
     private OrthographicCamera camera;
@@ -76,7 +61,8 @@ public class GameScreen implements Screen {
     private float camFocusY;
     private float hitstopTimer = 0f;
     private float fadeInAlpha = 1f;
-    private final List<DamagePopup> damagePopups = new ArrayList<>();
+    private final EnemySpawner enemySpawner = new EnemySpawner();
+    private final GameWorldRenderer worldRenderer;
 
     private HUD hud;
     private DoorArrow doorArrow;
@@ -114,6 +100,7 @@ public class GameScreen implements Screen {
         this.mapPath = mapPath;
         this.arrival = arrival;
         this.pauseMenu = new PauseMenu(game);
+        this.worldRenderer = new GameWorldRenderer(game);
         particleManager = new ParticleManager();
     }
 
@@ -123,7 +110,7 @@ public class GameScreen implements Screen {
         omnitrixRechargePending = false;
         hitstopTimer = 0f;
         fadeInAlpha = 1f;
-        damagePopups.clear();
+        worldRenderer.clearDamagePopups();
 
         if (player != null) {
             player.dispose();
@@ -212,50 +199,12 @@ public class GameScreen implements Screen {
         paused = false;
 
         // Enemy list
-        enemies = new ArrayList<>();
         cameraShake = new CameraShake();
 
-        List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(Skeleton::new, IronKnight::new, ArcaneMage::new, Ghost::new);
-        Random random = new Random();
-
-        // Enemy spawn layer
-        MapLayer enemyLayer = maze.getMap()
-            .getLayers()
-            .get(MazeMap.ENEMIES_OBJECT_LAYER);
-
-        if (saved == null && enemyLayer != null) {
-
-            for (MapObject object : enemyLayer.getObjects()) {
-
-                if (!(object instanceof TiledMapTileMapObject)) {
-                    continue;
-                }
-
-                TiledMapTileMapObject spawnEnemy =
-                    (TiledMapTileMapObject) object;
-
-                float x = spawnEnemy.getX();
-                float y = spawnEnemy.getY();
-
-                EnemyFactory<? extends Enemy> factory =
-                    enemyFactories.get(random.nextInt(enemyFactories.size()));
-                enemies.add(factory.create(x, y, x, y, player, collisionManager));
-            }
-        }
-        if (saved != null && saved.enemies != null) {
-            for (SaveManager.EnemyData data : saved.enemies) {
-                EnemyFactory<? extends Enemy> factory;
-                switch (data.type) {
-                    case "Skeleton": factory = Skeleton::new; break;
-                    case "IronKnight": factory = IronKnight::new; break;
-                    case "ArcaneMage": factory = ArcaneMage::new; break;
-                    case "Ghost": factory = Ghost::new; break;
-                    default: continue;
-                }
-                Enemy enemy = factory.create(data.x, data.y, data.x, data.y, player, collisionManager);
-                enemy.setHealth(data.health);
-                enemies.add(enemy);
-            }
+        if (saved == null) {
+            enemies = enemySpawner.spawnFromMap(maze, player, collisionManager);
+        } else {
+            enemies = enemySpawner.restoreFromSave(saved.enemies, player, collisionManager);
         }
     }
 
@@ -383,7 +332,7 @@ public class GameScreen implements Screen {
 
         if (!paused) {
             fadeInAlpha = Math.max(0f, fadeInAlpha - delta * 3.5f);
-            updateDamagePopups(delta);
+            worldRenderer.updateDamagePopups(delta);
 
             if (hitstopTimer > 0f) {
                 hitstopTimer = Math.max(0f, hitstopTimer - delta);
@@ -444,41 +393,68 @@ public class GameScreen implements Screen {
                     omnitrixRechargePending = false;
         hitstopTimer = 0f;
         fadeInAlpha = 1f;
-        damagePopups.clear();
+        worldRenderer.clearDamagePopups();
                     timeoutSoundPlayed = false;
                 }
             } else {
                 player.update(delta);
             }
 
+            if (ENABLE_AMBIENT_PARTICLES) {
+                float viewW = camera.viewportWidth * camera.zoom;
+                float viewH = camera.viewportHeight * camera.zoom;
+                particleManager.spawnAmbient(
+                    mapPath,
+                    camera.position.x - viewW / 2f,
+                    camera.position.y - viewH / 2f,
+                    viewW,
+                    viewH,
+                    delta
+                );
+            }
             particleManager.update(delta);
 
             boolean wasAttacking = player.isAttacking();
-            int[] enemyHpBefore = null;
-            if (wasAttacking) {
-                enemyHpBefore = new int[enemies.size()];
-                for (int i = 0; i < enemies.size(); i++) {
-                    enemyHpBefore[i] = enemies.get(i).getHealth();
-                }
+            int[] enemyHpBefore = new int[enemies.size()];
+            for (int i = 0; i < enemies.size(); i++) {
+                enemyHpBefore[i] = enemies.get(i).getHealth();
             }
 
             if (player.updateCombat(delta, enemies)) {
-                hitstopTimer = HITSTOP_DURATION;
-                cameraShake.shake(2.4f, 0.12f);
-                game.soundManager.playEnemyHitSound();
+                boolean finisher = player.isFinisherAttack();
+                hitstopTimer = finisher ? FINISHER_HITSTOP_DURATION : HITSTOP_DURATION;
+                cameraShake.shake(finisher ? 5.4f : 2.4f, finisher ? 0.22f : 0.12f);
+                if (finisher) {
+                    game.soundManager.playHeavyEnemyHitSound();
+                } else {
+                    game.soundManager.playEnemyHitSound();
+                }
                 for (int i = 0; i < enemies.size(); i++) {
                     Enemy enemy = enemies.get(i);
-                    int dmg = enemyHpBefore != null ? enemyHpBefore[i] - enemy.getHealth() : 0;
+                    int dmg = enemyHpBefore[i] - enemy.getHealth();
                     if (dmg > 0) {
                         float hitX = enemy.getPosition().x + enemy.getWidth() / 2f;
                         float hitY = enemy.getPosition().y + enemy.getHeight() / 2f;
-                        spawnDamagePopup(hitX, enemy.getPosition().y + enemy.getHeight() + 6f, dmg);
-                        particleManager.spawnMeleeHit(
-                            hitX,
-                            hitY,
-                            hitX - player.getCenterX(),
-                            hitY - player.getCenterY()
-                        );
+                        worldRenderer.spawnDamagePopup(hitX, enemy.getVisualTopY() + 6f, dmg, finisher);
+                        if (finisher) {
+                            particleManager.spawnFinisherHit(
+                                hitX,
+                                hitY,
+                                hitX - player.getCenterX(),
+                                hitY - player.getCenterY()
+                            );
+                        } else {
+                            particleManager.spawnMeleeHit(
+                                hitX,
+                                hitY,
+                                hitX - player.getCenterX(),
+                                hitY - player.getCenterY()
+                            );
+                        }
+                        if (enemyHpBefore[i] > 0 && !enemy.isAlive()) {
+                            particleManager.spawnDeathBurst(hitX, hitY, Color.LIGHT_GRAY);
+                            cameraShake.shake(3.0f, 0.14f);
+                        }
                     }
                 }
             }
@@ -673,138 +649,7 @@ public class GameScreen implements Screen {
 
         camera.update();
 
-        ScreenUtils.clear(
-            0.15f,
-            0.15f,
-            0.2f,
-            1f
-        );
-
-        drawSpaceAboveMap();
-        maze.render(camera);
-
-        game.batch.setProjectionMatrix(
-            camera.combined
-        );
-
-        game.batch.begin();
-
-        maze.renderObjects(game.batch);
-        maze.renderTraps(game.batch);
-        maze.renderDoorAnimation(game.batch);
-
-        player.render(game.batch);
-
-        for (Enemy enemy : enemies) {
-            enemy.render(game.batch);
-        }
-
-        particleManager.render(game.batch);
-        renderDamagePopups();
-
-        doorArrow.render(
-            game.batch,
-            player.getCenterX(),
-            player.getCenterY()
-        );
-
-        game.batch.end();
-
-        renderEnemyHealthBars();
-
-        if (game.isFogEnabled()) {
-            FogRenderer.render(game.shapeRenderer, camera,game.camera, player.getCenterX(), player.getCenterY());
-        }
-
-    }
-
-    private void spawnDamagePopup(float x, float y, int amount) {
-        DamagePopup popup = new DamagePopup();
-        popup.x = x;
-        popup.y = y;
-        popup.maxLife = 0.55f;
-        popup.life = popup.maxLife;
-        popup.text = "-" + amount;
-        damagePopups.add(popup);
-    }
-
-    private void updateDamagePopups(float delta) {
-        for (int i = damagePopups.size() - 1; i >= 0; i--) {
-            DamagePopup popup = damagePopups.get(i);
-            popup.life -= delta;
-            if (popup.life <= 0f) {
-                damagePopups.remove(i);
-                continue;
-            }
-            popup.y += 32f * delta;
-        }
-    }
-
-    private void renderDamagePopups() {
-        if (damagePopups.isEmpty()) {
-            return;
-        }
-        float oldScaleX = game.menuFont.getData().scaleX;
-        float oldScaleY = game.menuFont.getData().scaleY;
-        game.menuFont.getData().setScale(0.55f);
-        for (DamagePopup popup : damagePopups) {
-            float alpha = Math.max(0f, popup.life / popup.maxLife);
-            game.menuFont.setColor(1f, 0.9f, 0.25f, alpha);
-            game.menuFont.draw(game.batch, popup.text, popup.x - 10f, popup.y);
-        }
-        game.menuFont.setColor(Color.WHITE);
-        game.menuFont.getData().setScale(oldScaleX, oldScaleY);
-    }
-
-    private void renderEnemyHealthBars() {
-        game.shapeRenderer.setProjectionMatrix(camera.combined);
-        game.shapeRenderer.begin(ShapeRenderer.ShapeType.Filled);
-        for (Enemy enemy : enemies) {
-            if (!enemy.isAlive() || enemy.getHealth() >= enemy.getMaxHealth()) {
-                continue;
-            }
-            float barWidth = 28f;
-            float barHeight = 4f;
-            float bx = enemy.getPosition().x + (enemy.getWidth() - barWidth) / 2f;
-            float by = enemy.getPosition().y + enemy.getHeight() + 4f;
-            float ratio = Math.max(0f, (float) enemy.getHealth() / enemy.getMaxHealth());
-
-            game.shapeRenderer.setColor(0.12f, 0.12f, 0.14f, 0.85f);
-            game.shapeRenderer.rect(bx - 1f, by - 1f, barWidth + 2f, barHeight + 2f);
-            game.shapeRenderer.setColor(0.92f, 0.22f, 0.22f, 1f);
-            game.shapeRenderer.rect(bx, by, barWidth * ratio, barHeight);
-        }
-        game.shapeRenderer.end();
-    }
-
-    /** Extends the station's space tile above the map without changing collision or map data. */
-    private void drawSpaceAboveMap() {
-        if (!"maps/STATION.properties".equals(mapPath)
-            && !"maps/CORRIDORS.properties".equals(mapPath)) return;
-
-        com.badlogic.gdx.maps.tiled.TiledMapTile space = maze.getMap().getTileSets().getTile(16);
-        if (space == null) return;
-
-        float tileWidth = maze.getTileWidth();
-        float tileHeight = maze.getTileHeight();
-        float left = camera.position.x - camera.viewportWidth * camera.zoom / 2f;
-        float right = camera.position.x + camera.viewportWidth * camera.zoom / 2f;
-        float top = camera.position.y + camera.viewportHeight * camera.zoom / 2f;
-        int firstColumn = (int) Math.floor(left / tileWidth);
-        int lastColumn = (int) Math.ceil(right / tileWidth);
-        int firstRow = maze.getHeightTiles();
-        int lastRow = (int) Math.ceil(top / tileHeight);
-        if (lastRow <= firstRow) return;
-
-        game.batch.setProjectionMatrix(camera.combined);
-        game.batch.begin();
-        for (int row = firstRow; row < lastRow; row++) {
-            for (int column = firstColumn; column < lastColumn; column++) {
-                game.batch.draw(space.getTextureRegion(), column * tileWidth, row * tileHeight,
-                    tileWidth, tileHeight);
-            }
-        }
-        game.batch.end();
+        worldRenderer.render(camera, mapPath, maze, player, enemies, particleManager, doorArrow);
     }
 
     /** Draws the HUD in screen coordinates. */
@@ -883,5 +728,6 @@ public class GameScreen implements Screen {
             maze = null;
         }
 
+        worldRenderer.dispose();
     }
 }

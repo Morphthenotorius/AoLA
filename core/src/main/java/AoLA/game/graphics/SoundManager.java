@@ -128,6 +128,14 @@ public class SoundManager {
         }
     }
 
+    /** Plays a heavier, lower-pitched enemy hit sound for combo finishers. */
+    public void playHeavyEnemyHitSound() {
+        if (effectsEnabled) {
+            int random = MathUtils.random(0, enemyHitSounds.length - 1);
+            playWithPitch(enemyHitSounds[random], 0.72f, 0.82f);
+        }
+    }
+
     private void playWithPitch(Sound sound, float minPitch, float maxPitch) {
         if (effectsEnabled) {
             sound.play(0.5f, MathUtils.random(minPitch, maxPitch), 0f);

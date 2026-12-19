@@ -9,6 +9,9 @@ import AoLA.game.managers.CollisionManager;
  *
  */
 public class Skeleton extends Enemy {
+    private static final float VISUAL_WIDTH = 42f;
+    private static final float VISUAL_HEIGHT = 84f;
+    private static final float VISUAL_Y_OFFSET = -1f;
 
     public Skeleton(
         float startX,
@@ -19,6 +22,7 @@ public class Skeleton extends Enemy {
         CollisionManager collisionManager
     ) {
         super(startX, startY, endX, endY, 90f, 70, 10, target, 40f, 80f, collisionManager);
+        setVisualBounds(VISUAL_WIDTH, VISUAL_HEIGHT, VISUAL_Y_OFFSET);
         initFolderCombat("skeleton");
         initCombatSpecs(250f, 350f, 65f, 1.2f);
         setRequiresLineOfSight(true);

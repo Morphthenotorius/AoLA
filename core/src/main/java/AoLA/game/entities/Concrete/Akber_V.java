@@ -34,6 +34,7 @@ public class Akber_V extends Player {
     private Animation<TextureRegion>[] formIdle;
     private Animation<TextureRegion>[] formHurt;
     private Animation<TextureRegion>[] formAttacks;
+    private CharacterVisualConfig formVisualConfig;
     private String formPortraitPath;
 
     private float activationTime = -1f;
@@ -108,6 +109,7 @@ public class Akber_V extends Player {
         Alien chosen = available.get(random.nextInt(available.size()));
         String spritePath = chosen.getSpritePath();
         formPortraitPath = spritePath.replace("Akber_V/", "hud/portraits/");
+        formVisualConfig = CharacterVisualConfig.alien(spritePath);
 
         if (!walkCache.containsKey(spritePath)) {
             walkCache.put(spritePath, createSheetAnimations(loadPixelSheet(spritePath), false));
@@ -148,6 +150,7 @@ public class Akber_V extends Player {
         formIdle = null;
         formHurt = null;
         formPortraitPath = null;
+        formVisualConfig = null;
         formAttacks = null;
         cooldown = RECHARGE_DURATION;
     }
@@ -249,6 +252,26 @@ public class Akber_V extends Player {
             return formAnimations[row].getKeyFrame(0f, false);
         }
         return super.getCurrentFrame();
+    }
+
+    @Override
+    protected float getIdleScale() {
+        return formVisualConfig != null ? formVisualConfig.idleScale : super.getIdleScale();
+    }
+
+    @Override
+    protected float getIdleYOffset() {
+        return formVisualConfig != null ? formVisualConfig.idleYOffset : super.getIdleYOffset();
+    }
+
+    @Override
+    protected float getAttackScale() {
+        return formVisualConfig != null ? formVisualConfig.attackScale : super.getAttackScale();
+    }
+
+    @Override
+    protected float getAttackYOffset() {
+        return formVisualConfig != null ? formVisualConfig.attackYOffset : super.getAttackYOffset();
     }
 
     @Override

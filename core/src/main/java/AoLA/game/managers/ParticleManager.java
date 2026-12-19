@@ -18,9 +18,10 @@ public class ParticleManager {
         float length;
         float rotation;
         boolean dust;
+        boolean ambient;
         final Color color = new Color();
 
-        public void init(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust) {
+        public void init(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust, boolean ambient) {
             this.x = x;
             this.y = y;
             this.vx = vx;
@@ -31,18 +32,24 @@ public class ParticleManager {
             this.length = length;
             this.rotation = rotation;
             this.dust = dust;
+            this.ambient = ambient;
         }
 
         @Override
         public void reset() {
             x = y = vx = vy = life = maxLife = size = length = rotation = 0f;
             dust = false;
+            ambient = false;
             color.set(Color.WHITE);
         }
     }
     private static final float DUST_SPAWN_INTERVAL = 0.065f;
     private static final float DUST_GRAVITY = 40f;
+    private static final int AMBIENT_PARTICLE_LIMIT = 220;
+    private static final float STATION_AMBIENT_INTERVAL = 0.09f;
+    private static final float BRITAIN_AMBIENT_INTERVAL = 0.03f;
     private float dustTimer;
+    private float ambientTimer;
     private final Array<Particle> activeParticles = new Array<>();
     private final Pool<Particle> particlePool = new Pool<Particle>(64, 512) {
         @Override
@@ -68,35 +75,52 @@ public class ParticleManager {
      * @param dirY vertical direction of the hit
      */
     public void spawnMeleeHit(float x, float y, float dirX, float dirY) {
+        spawnMeleeImpact(x, y, dirX, dirY, false);
+    }
+
+    /** Creates a heavier slash and spark burst for the 3-hit combo finisher. */
+    public void spawnFinisherHit(float x, float y, float dirX, float dirY) {
+        spawnMeleeImpact(x, y, dirX, dirY, true);
+    }
+
+    private void spawnMeleeImpact(float x, float y, float dirX, float dirY, boolean finisher) {
         float baseAngle = MathUtils.atan2(dirY, dirX);
 
-        for (int i = 0; i < 2; i++) {
-            float slashAngle;
-            if (i == 0) {
-                slashAngle = baseAngle * MathUtils.radiansToDegrees + 35f;
+        int slashCount = finisher ? 3 : 2;
+        for (int i = 0; i < slashCount; i++) {
+            float slashAngle = baseAngle * MathUtils.radiansToDegrees + (i == 0 ? 35f : (i == 1 ? -35f : 0f));
+            float slashLength = finisher ? 40f : 32f;
+            float slashWidth = finisher ? 4.5f : 3.5f;
+            Particle slash = obtainParticle(x, y, 0f, 0f, finisher ? 0.13f : 0.11f, slashWidth, slashLength, slashAngle, false);
+            if (finisher) {
+                slash.color.set(1f, 0.85f, 0.35f, 1f);
             } else {
-                slashAngle = baseAngle * MathUtils.radiansToDegrees - 35f;
+                slash.color.set(Color.WHITE);
             }
-
-            Particle slash = obtainParticle(x, y, 0f, 0f, 0.09f, 3f, 26f, slashAngle, false);
-            slash.color.set(Color.WHITE);
             activeParticles.add(slash);
         }
 
-        for (int i = 0; i < 8; i++) {
-            float angle = baseAngle + MathUtils.random(-0.6f, 0.6f);
-            float speed = MathUtils.random(180f, 340f);
+        int sparkCount = finisher ? 22 : 12;
+        for (int i = 0; i < sparkCount; i++) {
+            float angle = baseAngle + MathUtils.random(-0.75f, 0.75f);
+            float speed = finisher ? MathUtils.random(260f, 480f) : MathUtils.random(210f, 390f);
 
             float vx = MathUtils.cos(angle) * speed;
             float vy = MathUtils.sin(angle) * speed;
-            float maxLife = MathUtils.random(0.10f, 0.18f);
-            float size = MathUtils.random(2.5f, 4f);
-            float length = MathUtils.random(10f, 18f);
+            float maxLife = finisher ? MathUtils.random(0.18f, 0.30f) : MathUtils.random(0.14f, 0.24f);
+            float size = finisher ? MathUtils.random(4f, 6.5f) : MathUtils.random(3.2f, 5f);
+            float length = finisher ? MathUtils.random(18f, 32f) : MathUtils.random(14f, 24f);
             float rotation = angle * MathUtils.radiansToDegrees;
 
             Particle streak = obtainParticle(x, y, vx, vy, maxLife, size, length, rotation, false);
-            if (i % 2 == 0) {
-                streak.color.set(1f, 0.15f, 0.2f, 1f);
+            if (finisher) {
+                if (i % 2 == 0) {
+                    streak.color.set(1f, 0.55f, 0.12f, 1f);
+                } else {
+                    streak.color.set(1f, 0.90f, 0.35f, 1f);
+                }
+            } else if (i % 2 == 0) {
+                streak.color.set(1f, 0.18f, 0.22f, 1f);
             } else {
                 streak.color.set(Color.WHITE);
             }
@@ -230,20 +254,119 @@ public class ParticleManager {
 
     /** Spawns an Omnitrix green energy burst around the player. */
     public void spawnOmnitrixBurst(float x, float y) {
-        for (int i = 0; i < 16; i++) {
-            float angle = (MathUtils.PI2 / 16f) * i + MathUtils.random(-0.15f, 0.15f);
-            float speed = MathUtils.random(110f, 220f);
+        int count = 26;
+        for (int i = 0; i < count; i++) {
+            float angle = (MathUtils.PI2 / count) * i + MathUtils.random(-0.15f, 0.15f);
+            float speed = MathUtils.random(150f, 290f);
             float vx = MathUtils.cos(angle) * speed;
             float vy = MathUtils.sin(angle) * speed;
-            Particle spark = obtainParticle(x, y, vx, vy, MathUtils.random(0.22f, 0.36f), 3.2f, 14f, angle * MathUtils.radiansToDegrees, false);
-            spark.color.set(0.25f, 1f, 0.42f, 0.95f);
+            Particle spark = obtainParticle(x, y, vx, vy, MathUtils.random(0.32f, 0.52f), 4.8f, 22f, angle * MathUtils.radiansToDegrees, false);
+            spark.color.set(0.25f, 1f, 0.42f, 0.98f);
             activeParticles.add(spark);
         }
     }
 
+    /** Spawns a burst of particles when an enemy is defeated.
+     * @param x center x coordinate
+     * @param y center y coordinate
+     * @param color base tint for the burst particles
+     */
+    public void spawnDeathBurst(float x, float y, Color color) {
+        int count = 25;
+        for (int i = 0; i < count; i++) {
+            float angle = (MathUtils.PI2 / count) * i + MathUtils.random(-0.25f, 0.25f);
+            float speed = MathUtils.random(110f, 260f);
+            float vx = MathUtils.cos(angle) * speed;
+            float vy = MathUtils.sin(angle) * speed;
+            float maxLife = MathUtils.random(0.38f, 0.62f);
+            float size = MathUtils.random(4.5f, 7.5f);
+            float length = MathUtils.random(8f, 15f);
+            Particle p = obtainParticle(x, y, vx, vy, maxLife, size, length, angle * MathUtils.radiansToDegrees, false);
+            p.color.set(color.r, color.g, color.b, 0.95f);
+            activeParticles.add(p);
+        }
+    }
+
+    /** Spawns subtle ambient particles inside the visible camera area for the current map. */
+    public void spawnAmbient(
+        String mapPath,
+        float viewLeft,
+        float viewBottom,
+        float viewWidth,
+        float viewHeight,
+        float delta
+    ) {
+        if (mapPath == null || activeParticles.size >= AMBIENT_PARTICLE_LIMIT) {
+            return;
+        }
+        ambientTimer -= delta;
+        if (ambientTimer > 0f) {
+            return;
+        }
+
+        boolean isStation = mapPath.contains("STATION") || mapPath.contains("CORRIDORS");
+        boolean isBritain = mapPath.contains("BRITAIN");
+        if (!isStation && !isBritain) {
+            return;
+        }
+
+        float spawnX = viewLeft + MathUtils.random(0f, viewWidth);
+        float spawnY = isBritain
+            ? viewBottom + viewHeight * MathUtils.random(0.55f, 1.05f)
+            : viewBottom + MathUtils.random(0f, viewHeight);
+
+        if (isStation) {
+            ambientTimer = STATION_AMBIENT_INTERVAL;
+            boolean warmSpark = MathUtils.randomBoolean(0.25f);
+            float size = warmSpark ? MathUtils.random(2.5f, 3.8f) : MathUtils.random(3.5f, 5.5f);
+            float length = warmSpark ? MathUtils.random(6f, 10f) : size;
+            Particle mote = obtainParticle(
+                spawnX,
+                spawnY,
+                MathUtils.random(-18f, 18f),
+                MathUtils.random(10f, 24f),
+                MathUtils.random(1.8f, 2.8f),
+                size,
+                length,
+                MathUtils.random(0f, 360f),
+                false,
+                true
+            );
+            if (warmSpark) {
+                mote.color.set(1f, 0.72f, 0.28f, 0.65f);
+            } else {
+                mote.color.set(0.78f, 0.84f, 0.92f, MathUtils.random(0.42f, 0.58f));
+            }
+            activeParticles.add(mote);
+        } else {
+            ambientTimer = BRITAIN_AMBIENT_INTERVAL;
+            float vx = MathUtils.random(-35f, -18f);
+            float vy = MathUtils.random(-170f, -120f);
+            float angle = MathUtils.atan2(vy, vx) * MathUtils.radiansToDegrees;
+            Particle drop = obtainParticle(
+                spawnX,
+                spawnY,
+                vx,
+                vy,
+                MathUtils.random(0.75f, 1.15f),
+                2.0f,
+                MathUtils.random(16f, 24f),
+                angle,
+                false,
+                true
+            );
+            drop.color.set(0.75f, 0.84f, 0.94f, 0.48f);
+            activeParticles.add(drop);
+        }
+    }
+
     private Particle obtainParticle(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust) {
+        return obtainParticle(x, y, vx, vy, maxLife, size, length, rotation, dust, false);
+    }
+
+    private Particle obtainParticle(float x, float y, float vx, float vy, float maxLife, float size, float length, float rotation, boolean dust, boolean ambient) {
         Particle p = particlePool.obtain();
-        p.init(x, y, vx, vy, maxLife, size, length, rotation, dust);
+        p.init(x, y, vx, vy, maxLife, size, length, rotation, dust, ambient);
         return p;
     }
     /** Advances particles and removes expired ones.
@@ -267,10 +390,12 @@ public class ParticleManager {
                 p.vy -= DUST_GRAVITY * delta;
             }
 
-            float dragRate = p.dust ? 4.2f : 8f;
-            float drag = (float) Math.exp(-dragRate * delta);
-            p.vx *= drag;
-            p.vy *= drag;
+            if (!p.ambient) {
+                float dragRate = p.dust ? 4.2f : 8f;
+                float drag = (float) Math.exp(-dragRate * delta);
+                p.vx *= drag;
+                p.vy *= drag;
+            }
         }
     }
 

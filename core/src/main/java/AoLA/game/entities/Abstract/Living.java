@@ -1,10 +1,9 @@
 package AoLA.game.entities.Abstract;
 
 import AoLA.game.Enums.Direction;
+import AoLA.game.Utilities.SpriteSheetLoader;
 import AoLA.game.managers.CollisionManager;
-import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.Animation;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -69,16 +68,13 @@ public abstract class Living {
         int frameCount,
         float frameDuration
     ) {
-        Array<TextureRegion> frames = new Array<>();
-
-        for (int i = 0; i < frameCount; i++) {
-            Texture texture = new Texture(folderPath + "/" + prefix + "_" + i + ".png");
-            texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-            loadedTextures.add(texture);
-            frames.add(new TextureRegion(texture));
-        }
-
-        return new Animation<>(frameDuration, frames, Animation.PlayMode.LOOP);
+        return SpriteSheetLoader.loadDirectionalAnimation(
+            folderPath,
+            prefix,
+            frameCount,
+            frameDuration,
+            loadedTextures
+        );
     }
 
     protected void initDirectionalAnimations(String basePath, int frameCount, float frameDuration) {
@@ -94,19 +90,7 @@ public abstract class Living {
     }
 
     protected Texture loadPixelSheet(String path) {
-        Pixmap source = new Pixmap(Gdx.files.internal(path));
-        Pixmap pixels = new Pixmap(256, 256, Pixmap.Format.RGBA8888);
-        pixels.setBlending(Pixmap.Blending.None);
-        pixels.setFilter(Pixmap.Filter.NearestNeighbour);
-        pixels.drawPixmap(source, 0, 0, source.getWidth(), source.getHeight(), 0, 0, 256, 256);
-
-        Texture texture = new Texture(pixels);
-        source.dispose();
-        pixels.dispose();
-
-        texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        loadedTextures.add(texture);
-        return texture;
+        return SpriteSheetLoader.loadPixelSheet(path, loadedTextures);
     }
 
     protected void initPixelWalk(String path) {
@@ -124,23 +108,8 @@ public abstract class Living {
         idleUp = new Animation<>(0.14f, walkUp.getKeyFrame(0f));
     }
 
-    @SuppressWarnings("unchecked")
     protected Animation<TextureRegion>[] createSheetAnimations(Texture sheet, boolean flip) {
-        Animation<TextureRegion>[] animations = (Animation<TextureRegion>[]) new Animation<?>[4];
-
-        for (int row = 0; row < 4; row++) {
-            Array<TextureRegion> frames = new Array<>();
-            for (int col = 0; col < 4; col++) {
-                TextureRegion frame = new TextureRegion(sheet, col * 64, row * 64, 64, 64);
-                if (flip) {
-                    frame.flip(true, false);
-                }
-                frames.add(frame);
-            }
-            animations[row] = new Animation<>(0.14f, frames, Animation.PlayMode.LOOP);
-        }
-
-        return animations;
+        return SpriteSheetLoader.createSheetAnimations(sheet, flip);
     }
 
     protected void initAnimations(
@@ -158,20 +127,7 @@ public abstract class Living {
     }
 
     protected Animation<TextureRegion> loadAnimation(String folderPath, int frameCount, float frameDuration) {
-        Array<TextureRegion> frames = new Array<>();
-        String cleanPath = folderPath.endsWith("/")
-            ? folderPath.substring(0, folderPath.length() - 1)
-            : folderPath;
-        String prefix = cleanPath.substring(cleanPath.lastIndexOf('/') + 1).replace('.', '_');
-
-        for (int i = 0; i < frameCount; i++) {
-            Texture texture = new Texture(cleanPath + "/" + prefix + "_" + i + ".png");
-            texture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-            loadedTextures.add(texture);
-            frames.add(new TextureRegion(texture));
-        }
-
-        return new Animation<>(frameDuration, frames, Animation.PlayMode.LOOP);
+        return SpriteSheetLoader.loadAnimation(folderPath, frameCount, frameDuration, loadedTextures);
     }
 
     // ==================== RENDERING & FRAMES ====================
