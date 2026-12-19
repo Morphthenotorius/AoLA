@@ -54,9 +54,9 @@ public class CharacterVisualConfig {
         float attackYOffset = 0f;
 
         if (spritePath.contains("Embercore")) {
-            idleScale = 1f;
+            idleScale = 1.08f;
             idleYOffset = 0f;
-            attackScale = 1f;
+            attackScale = 1.12f;
             attackYOffset = 0f;
         } else if (spritePath.contains("Howlstrike")) {
             idleScale = 0.98f;

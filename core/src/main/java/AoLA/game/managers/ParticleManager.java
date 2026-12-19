@@ -265,6 +265,25 @@ public class ParticleManager {
             activeParticles.add(spark);
         }
     }
+    /** Spawns a red energy burst when the alien form expires. */
+    public void spawnOmnitrixTimeoutBurst(float x, float y) {
+        int count = 26;
+        for (int i = 0; i < count; i++) {
+            float angle = (MathUtils.PI2 / count) * i + MathUtils.random(-0.15f, 0.15f);
+            float speed = MathUtils.random(150f, 290f);
+            float vx = MathUtils.cos(angle) * speed;
+            float vy = MathUtils.sin(angle) * speed;
+            Particle spark = obtainParticle(
+                x, y, vx, vy,
+                MathUtils.random(0.32f, 0.52f),
+                4.8f, 22f,
+                angle * MathUtils.radiansToDegrees,
+                false
+            );
+            spark.color.set(1f, 0.15f, 0.1f, 0.98f);
+            activeParticles.add(spark);
+        }
+    }
 
     /** Spawns a burst of particles when an enemy is defeated.
      * @param x center x coordinate

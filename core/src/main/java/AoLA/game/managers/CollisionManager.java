@@ -109,6 +109,11 @@ public class CollisionManager {
      * @param second second entity
      * @return true if no wall blocks the segment between the entities
      */
+    /** Checks whether walls or closed doors block the view.
+     * @param first first entity
+     * @param second second entity
+     * @return true if the view is clear
+     */
     public boolean hasLineOfSight(Living first, Living second) {
         float startX = first.getCenterX();
         float startY = first.getCenterY();
@@ -121,14 +126,37 @@ public class CollisionManager {
         int endCol = maze.worldToCol(endX);
         int endRow = maze.worldToRow(endY);
 
-        int steps = Math.max(Math.abs(endCol - startCol), Math.abs(endRow - startRow)) * 4;
+        int steps = Math.max(
+            1,
+            Math.max(Math.abs(endCol - startCol),
+                Math.abs(endRow - startRow)) * 4
+        );
 
         for (int i = 1; i < steps; i++) {
             float progress = (float) i / steps;
             float checkX = startX + (endX - startX) * progress;
             float checkY = startY + (endY - startY) * progress;
+
             if (maze.isWall(checkX, checkY)) {
                 return false;
+            }
+        }
+
+        MapLayer doors = maze.getMap().getLayers().get(MazeMap.DOORS_OBJECT_LAYER);
+
+        Vector2 start = new Vector2(startX, startY);
+        Vector2 end = new Vector2(endX, endY);
+        if (doors != null) {
+            for (MapObject door : doors.getObjects()) {Integer keyId = door.getProperties().get("keyId", Integer.class);
+
+                if (keyId == null || !(door instanceof RectangleMapObject)) {
+                    continue;
+                }
+                Rectangle bounds = ((RectangleMapObject) door).getRectangle();
+
+                if (doorBlocks(keyId, bounds) && Intersector.intersectSegmentRectangle(start, end, bounds)) {
+                    return false;
+                }
             }
         }
         return true;

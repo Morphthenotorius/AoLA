@@ -381,6 +381,9 @@ public class GameScreen implements Screen {
 
                 // Alien Time Out
                 if (wasTransformed && !akber.isTransformed()) {
+                    particleManager.spawnOmnitrixTimeoutBurst(
+                        player.getCenterX(), player.getCenterY()
+                    );
                     timeoutSoundPlayed = false;
                     omnitrixRechargePending = true;
                 }
