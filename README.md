@@ -3,6 +3,7 @@
 A top-down desktop maze adventure built with Java and libGDX. Choose your character, explore dungeons and a space station, collect keys and coins, avoid traps and enemies, and find your way to the exit.
 
 **Official YouTube channel:** [Adventures of Lil Akber](https://www.youtube.com/channel/UClRvbVGIsHT_L30II9WBlLw)
+**Gameplay demo:** [Watch the video](https://youtu.be/8-G8sVo2WdE)
 
 ## Story
 
