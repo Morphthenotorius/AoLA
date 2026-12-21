@@ -80,18 +80,26 @@ The campaign consists of three maps, played in the following order: `STATION.pro
 
 Unlocked maps can also be selected individually, but only a campaign started from the first map counts as a complete campaign result.
 
-### Map format
+### Map formats
 
-Maps are `.properties` files stored in `assets/maps/` and loaded using `PropertiesMapLoader`. They use a layer-based format rather than a simple `x,y=value` grid. The properties `meta.width`, `meta.height`, `meta.tilewidth`, and `meta.tileheight` define the map dimensions, while tileset entries reference image definitions in `assets/maps/shared/tilesets.properties`.
+Maps are `.properties` files in `assets/maps/`. `MapLoader` supports two formats:
 
-Tile layers contain numbered rows. Comma-separated tile IDs represent cells from left to right; `0` represents an empty cell, and `*` repeats a tile ID. For example:
+- **Layered maps:** The campaign maps specify `format.version=2`, grid dimensions, tilesets and numbered layers. Tile rows contain comma-separated IDs, where `0` is empty and `*` repeats an ID. Object layers define spawns, exits, keys, doors, traps, enemies and potions. See `STATION.properties` for a complete example. Layer and object numbers must be consecutive and start at zero; texture definitions are in `assets/maps/shared/tilesets.properties`.
+- **Coordinate maps:** Unversioned files contain one `x,y=type` entry per line, using non-negative integer coordinates. Types are `0` (free), `1` (wall), `2` (entry), `3` (exit), `4` (trap) and `5` (enemy). Lines beginning with `#` or `!` and blank lines are ignored. Missing coordinates within the map bounds are treated as free cells. See `coordinate-test.properties` for an example.
+
+Coordinate maps must contain exactly one entry and at least one exit on the bounding rectangle's border; at least one exit must be reachable from the entry. Duplicate coordinates, malformed values and types outside 0–5 are rejected. The game generates a key on a reachable free cell, falling back to the entry if no suitable free cell exists. These checks do not guarantee that hazards are survivable. Layered-map validation is separate and does not check path reachability.
+
+Coordinate-map example:
 
 ```properties
-layer.0=ground;tiles;true;1.0;0.0;0.0
-layer.0.row.0=0*4,1*3,0*2
+0,0=2
+1,0=0
+2,0=3
 ```
 
-Object layers contain numbered objects with names, positions, dimensions, tile IDs, and typed attributes such as `keyId=i:2` or `type=s:HealthPotion`. Layer and object numbers must be consecutive, starting from zero. Existing maps provide examples of spawn points, exits, keys, doors, traps, enemies, and potions.
+### Tests
+
+Run `./gradlew build` to compile the project and execute the JUnit tests. The tests cover coordinate-map parsing and validation, game rules, stamina and traps. Automated tests do not replace checking the full campaign, UI, audio and save/load in the running game.
 
 ## Project structure
 
@@ -124,4 +132,6 @@ The core module uses libGDX and its FreeType extension. The desktop module uses 
 
 - Some images and artwork were generated using ChatGPT.
 - The project uses additional assets sourced from [itch.io](https://itch.io/).
-- Additional artwork uses the [N3XUS Starter](https://n3xus.dev/) pack.
+- Art by N3XUS - n3xus.dev: [N3XUS Starter](https://samura133.itch.io/n3xus-starter-free).
+- The menu font is [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) by CodeMan38 (Cody Boisclair), licensed under the [SIL Open Font License 1.1](assets/fonts/PressStart2P-OFL.txt).
+- The individual creators and license terms for other itch.io assets and audio still need to be confirmed before distribution.

@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 
+/** Draws darkness outside the player visibility radius. */
 public final class FogRenderer {
     private FogRenderer(){
 
@@ -12,6 +13,13 @@ public final class FogRenderer {
 
     private static final float RADIUS = 220f;
     private static final int SEGMENTS = 96;
+    /** Draws fog around a visible circle and restores the default projection.
+     * @param shapeRenderer renderer used to draw the fog
+     * @param worldCamera camera for world-space fog
+     * @param defaultCamera camera whose projection is restored afterward
+     * @param centerX visibility center x coordinate
+     * @param centerY visibility center y coordinate
+     */
     public static void render(ShapeRenderer shapeRenderer, OrthographicCamera worldCamera, OrthographicCamera defaultCamera, float centerX, float centerY   ) {
         float outerRadius = (worldCamera.viewportWidth + worldCamera.viewportHeight) * worldCamera.zoom * 2f;
         shapeRenderer.setProjectionMatrix(worldCamera.combined);

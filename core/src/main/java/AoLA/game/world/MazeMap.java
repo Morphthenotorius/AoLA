@@ -41,6 +41,7 @@ public class MazeMap implements Disposable {
     public static final String PLAYER_SPAWN_NAME = "PlayerSpawn";
     /** Enemies object layer. */
     public static final String ENEMIES_OBJECT_LAYER = "enemiesObjects";
+    /** Map object layer containing collectible pickups. */
     public static final String PICKUPS_OBJECT_LAYER = "pickupsObjects";
 
     private final TiledMap map;
@@ -246,6 +247,9 @@ public class MazeMap implements Disposable {
         }
     }
 
+    /** Returns the health potions loaded from the map.
+     * @return loaded potion collection
+     */
     public Array<HealthPotion> getHealthPotions() {
         return healthPotions;
     }

@@ -9,10 +9,21 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 
+/** Presents the pause menu and reports selected actions. */
 public class PauseMenu {
-    public enum Action{
-        NONE,RESUME,LOAD_MAP,SETTINGS,RESTART,LEADERBOARD,EXIT
+    /** Actions that can be selected from the pause menu. */
+    public enum Action {
+        /** No action selected. */ NONE,
+        /** Resume the current game. */ RESUME,
+        /** Open map selection. */ LOAD_MAP,
+        /** Open settings. */ SETTINGS,
+        /** Restart the current game. */ RESTART,
+        /** Show the leaderboard. */ LEADERBOARD,
+        /** Exit to the main menu. */ EXIT
     }
+    /** Creates a pause menu using the shared UI skin.
+     * @param game shared game resources
+     */
     public PauseMenu(Main game){
         MenuButton.applySkin(
             pauseButtons,
@@ -51,6 +62,11 @@ public class PauseMenu {
         exitButton
     };
 
+    /** Updates button positions and checks for an action.
+     * @param width viewport width
+     * @param height viewport height
+     * @return selected action, or NONE
+     */
     public Action update(int width,int height){
         float panelHeight = Math.min(490f, height * 0.92f);
         float panelWidth = Math.min(380f, width * 0.90f);
@@ -72,6 +88,13 @@ public class PauseMenu {
         return Action.NONE;
     }
 
+    /** Draws the pause overlay and menu.
+     * @param batch sprite batch used for UI
+     * @param shapeRenderer renderer for the overlay and buttons
+     * @param font menu text font
+     * @param width viewport width
+     * @param height viewport height
+     */
     public void render(SpriteBatch batch, ShapeRenderer shapeRenderer, BitmapFont font,int width,int height){
             float scale = MenuButton.scaleFor(
                 width,

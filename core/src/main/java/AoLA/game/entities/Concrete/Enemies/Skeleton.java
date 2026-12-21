@@ -13,6 +13,14 @@ public class Skeleton extends Enemy {
     private static final float VISUAL_HEIGHT = 84f;
     private static final float VISUAL_Y_OFFSET = -1f;
 
+    /** Creates a Skeleton enemy with a patrol route.
+     * @param startX patrol start x
+     * @param startY patrol start y
+     * @param endX patrol end x
+     * @param endY patrol end y
+     * @param target player to pursue
+     * @param collisionManager collision manager
+     */
     public Skeleton(
         float startX,
         float startY,

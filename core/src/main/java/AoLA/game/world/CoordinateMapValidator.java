@@ -5,8 +5,17 @@ import java.util.ArrayDeque;
 import java.util.HashSet;
 import java.util.Set;
 
+/** Validates entry, exit, and reachability rules for coordinate maps. */
 public final class CoordinateMapValidator {
+    /** Creates a CoordinateMapValidator instance. */
+    public CoordinateMapValidator() { }
 
+
+    /** Checks border placement, entry count, and a path to an exit.
+     * Missing coordinates within the bounds are treated as free cells.
+     * @param cells map cell types keyed by x,y coordinates
+     * @throws IllegalArgumentException if the map violates a layout rule
+     */
     public void validate(Map<String, Integer> cells) {
         int entries = 0;
         int exits = 0;

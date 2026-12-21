@@ -45,11 +45,18 @@ public class MeleeCombatComponent {
     private boolean finisherAttack;
     private Runnable onSwing;
 
+    /** Creates a melee controller.
+     * @param stats attack timing and damage settings
+     * @param collisionManager collision and attack reach checks
+     */
     public MeleeCombatComponent(AttackStats stats, CollisionManager collisionManager) {
         this.stats = stats;
         this.collisionManager = collisionManager;
     }
 
+    /** Advances attack cooldown, input buffer and combo timers.
+     * @param delta elapsed time in seconds
+     */
     public void updateCooldown(float delta) {
         stats.update(delta);
         bufferTimer = Math.max(0f, bufferTimer - delta);
@@ -61,12 +68,18 @@ public class MeleeCombatComponent {
         }
     }
 
+    /** Buffers a newly pressed attack for a short time.
+     * @param pressed whether attack was pressed this frame
+     */
     public void queueAttack(boolean pressed) {
         if (pressed) {
             bufferTimer = ATTACK_BUFFER_WINDOW;
         }
     }
 
+    /** Consumes a buffered attack if one is available.
+     * @return true if an attack was consumed
+     */
     public boolean consumeBufferedAttack() {
         if (bufferTimer > 0f) {
             bufferTimer = 0f;
@@ -75,10 +88,19 @@ public class MeleeCombatComponent {
         return false;
     }
 
+    /** Checks whether the owner is alive and able to attack.
+     * @param owner attacking entity
+     * @param hurt whether the owner is currently hurt
+     * @return true when the attack cooldown has elapsed and the owner can attack
+     */
     public boolean canAttack(Living owner, boolean hurt) {
         return owner.isAlive() && !hurt && stats.isReady();
     }
 
+    /** Starts an animated attack and chooses a nearby assist target if available.
+     * @param owner attacking entity
+     * @param targets potential targets
+     */
     public void startAttack(Living owner, List<? extends Living> targets) {
         attacking = true;
         attackTime = 0f;
@@ -101,6 +123,7 @@ public class MeleeCombatComponent {
         }
     }
 
+    /** Cancels the active attack and clears buffered input. */
     public void cancel() {
         attacking = false;
         attackTime = 0f;
@@ -108,6 +131,11 @@ public class MeleeCombatComponent {
         finisherAttack = false;
     }
 
+    /** Performs a hit immediately, including combo and swing effects.
+     * @param owner attacking entity
+     * @param targets potential targets
+     * @return true if at least one target took damage
+     */
     public boolean triggerImmediate(Living owner, List<? extends Living> targets) {
         advanceCombo();
         if (onSwing != null) {
@@ -122,6 +150,12 @@ public class MeleeCombatComponent {
         comboResetTimer = COMBO_RESET_WINDOW;
     }
 
+    /** Advances an active attack, lunge and impact.
+     * @param owner attacking entity
+     * @param delta elapsed time in seconds
+     * @param targets potential targets
+     * @return true if a target took damage during this update
+     */
     public boolean updateAttack(Living owner, float delta, List<? extends Living> targets) {
         if (!attacking) {
             return false;
@@ -149,6 +183,11 @@ public class MeleeCombatComponent {
         return hit;
     }
 
+    /** Applies damage and knockback to reachable targets in the attack area.
+     * @param owner attacking entity
+     * @param targets potential targets
+     * @return true if at least one target took damage
+     */
     public boolean performHit(Living owner, List<? extends Living> targets) {
         stats.resetTimer();
         positionHitbox(owner.getBounds(), owner.getCurrentDirection());
@@ -246,6 +285,9 @@ public class MeleeCombatComponent {
         hitbox.set(x, y, w, h);
     }
 
+    /** Returns the requested value.
+     * @return animation frame index for the current attack time
+     */
     public int getFrameIndex() {
         if (attackTime < FRAME_1_END) return 0;
         if (attackTime < FRAME_2_END) return 1;
@@ -253,14 +295,23 @@ public class MeleeCombatComponent {
         return 3;
     }
 
+    /** Returns the requested value.
+     * @return whether an animated attack is active
+     */
     public boolean isAttacking() {
         return attacking;
     }
 
+    /** Returns the requested value.
+     * @return whether the current combo attack is a finisher
+     */
     public boolean isFinisherAttack() {
         return finisherAttack;
     }
 
+    /** Sets the callback invoked at an attack swing.
+     * @param onSwing callback, or null to clear it
+     */
     public void setOnSwing(Runnable onSwing) {
         this.onSwing = onSwing;
     }

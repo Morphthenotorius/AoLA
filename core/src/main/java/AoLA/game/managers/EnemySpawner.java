@@ -20,6 +20,9 @@ import java.util.Random;
 
 /** Creates enemies from map spawn points or saved enemy snapshots. */
 public class EnemySpawner {
+    /** Creates a EnemySpawner instance. */
+    public EnemySpawner() { }
+
     private final List<EnemyFactory<? extends Enemy>> enemyFactories = Arrays.asList(
         Skeleton::new,
         IronKnight::new,

@@ -219,6 +219,9 @@ public class CollisionManager {
         }
     }
 
+    /** Applies collected health potions to the overlapping entity.
+     * @param character entity that may collect potions
+     */
     public void collectHealthPotions(Living character) {
         for (HealthPotion potion : maze.getHealthPotions()) {
             potion.applyTo(character);

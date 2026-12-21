@@ -5,6 +5,9 @@ import com.badlogic.gdx.Input;
 
 /** LibGDX keyboard and mouse implementation of {@link PlayerInput}. */
 public class LibGdxPlayerInput implements PlayerInput {
+    /** Creates a LibGdxPlayerInput instance. */
+    public LibGdxPlayerInput() { }
+
     @Override
     public float getMoveX() {
         float x = 0f;

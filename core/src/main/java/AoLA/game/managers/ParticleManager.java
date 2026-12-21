@@ -78,7 +78,12 @@ public class ParticleManager {
         spawnMeleeImpact(x, y, dirX, dirY, false);
     }
 
-    /** Creates a heavier slash and spark burst for the 3-hit combo finisher. */
+    /** Creates a heavier slash and spark burst for the 3-hit combo finisher.
+     * @param x impact x coordinate
+     * @param y impact y coordinate
+     * @param dirX horizontal hit direction
+     * @param dirY vertical hit direction
+     */
     public void spawnFinisherHit(float x, float y, float dirX, float dirY) {
         spawnMeleeImpact(x, y, dirX, dirY, true);
     }
@@ -188,6 +193,12 @@ public class ParticleManager {
         }
     }
 
+    /** Spawns footstep dust while moving.
+     * @param x footstep x coordinate
+     * @param y footstep y coordinate
+     * @param dirX horizontal movement direction
+     * @param dirY vertical movement direction
+     */
     public void spawnFootstepDust(float x, float y, float dirX, float dirY) {
         if (dustTimer > 0f) {
             return;
@@ -252,7 +263,10 @@ public class ParticleManager {
         }
     }
 
-    /** Spawns an Omnitrix green energy burst around the player. */
+    /** Spawns an Omnitrix green energy burst around the player.
+     * @param x burst center x coordinate
+     * @param y burst center y coordinate
+     */
     public void spawnOmnitrixBurst(float x, float y) {
         int count = 26;
         for (int i = 0; i < count; i++) {
@@ -265,7 +279,10 @@ public class ParticleManager {
             activeParticles.add(spark);
         }
     }
-    /** Spawns a red energy burst when the alien form expires. */
+    /** Spawns a red energy burst when the alien form expires.
+     * @param x burst center x coordinate
+     * @param y burst center y coordinate
+     */
     public void spawnOmnitrixTimeoutBurst(float x, float y) {
         int count = 26;
         for (int i = 0; i < count; i++) {
@@ -306,7 +323,14 @@ public class ParticleManager {
         }
     }
 
-    /** Spawns subtle ambient particles inside the visible camera area for the current map. */
+    /** Spawns subtle ambient particles inside the visible camera area for the current map.
+     * @param mapPath current map path
+     * @param viewLeft viewport left world coordinate
+     * @param viewBottom viewport bottom world coordinate
+     * @param viewWidth viewport width in world units
+     * @param viewHeight viewport height in world units
+     * @param delta elapsed seconds
+     */
     public void spawnAmbient(
         String mapPath,
         float viewLeft,

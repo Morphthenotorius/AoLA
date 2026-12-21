@@ -50,6 +50,12 @@ public class Akber_V extends Player {
         this(x, y, collisionManager, new LibGdxPlayerInput());
     }
 
+    /** Creates Akber with a supplied input handler.
+     * @param x initial x position
+     * @param y initial y position
+     * @param collisionManager collision manager
+     * @param input player input source
+     */
     public Akber_V(float x, float y, CollisionManager collisionManager, PlayerInput input) {
         super(x, y, collisionManager, input, CharacterVisualConfig.akber(), true);
 

@@ -16,6 +16,9 @@ import java.util.Properties;
 
 /** Loads compact properties maps. Atlas definitions are shared; TMX is never read. */
 public final class PropertiesMapLoader {
+    /** Creates a PropertiesMapLoader instance. */
+    public PropertiesMapLoader() { }
+
     /** Loads graphics, walls and gameplay objects, with textures owned by the returned map.
      * @param path internal or absolute properties file path
      * @return playable map; malformed files throw a descriptive exception

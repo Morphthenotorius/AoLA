@@ -3,8 +3,17 @@ package AoLA.game.world;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/** Parses and validates coordinate-based map descriptions. */
 public final class CoordinateMapParser {
+    /** Creates a CoordinateMapParser instance. */
+    public CoordinateMapParser() { }
 
+
+    /** Parses coordinate entries and validates the resulting map.
+     * @param text map contents, with one x,y=type entry per line
+     * @return cells in their original order, keyed by normalized coordinates
+     * @throws IllegalArgumentException if the syntax or map layout is invalid
+     */
     public Map<String, Integer> parse(String text) {
         if (text == null || text.trim().isEmpty()) {
             throw new IllegalArgumentException("Map is empty");

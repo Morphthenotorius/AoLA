@@ -18,17 +18,23 @@ public enum Direction {
         this.rowIndex = rowIndex;
     }
 
-    /** Horizontal unit step for this direction. */
+    /** Horizontal unit step for this direction.
+     * @return horizontal step
+     */
     public float dx() {
         return dx;
     }
 
-    /** Vertical unit step for this direction. */
+    /** Vertical unit step for this direction.
+     * @return vertical step
+     */
     public float dy() {
         return dy;
     }
 
-    /** Sprite sheet row index corresponding to this direction. */
+    /** Sprite sheet row index corresponding to this direction.
+     * @return sprite sheet row index
+     */
     public int rowIndex() {
         return rowIndex;
     }

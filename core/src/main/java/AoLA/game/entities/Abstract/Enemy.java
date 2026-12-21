@@ -36,11 +36,17 @@ public abstract class Enemy extends Living {
     private Vector2 currentPatrolTarget;
     private boolean requiresLineOfSight = false;
 
+    /** Distance at which the target can be detected. */
     protected float detectionRadius;
+    /** Distance beyond which the target is lost. */
     protected float loseSightRadius;
+    /** Maximum attack distance. */
     protected float attackRange;
+    /** Damage dealt by an attack. */
     protected int attackDamage;
+    /** Delay between attacks in seconds. */
     protected float attackCooldown;
+    /** Remaining attack cooldown in seconds. */
     protected float attackTimer;
 
     private boolean hasAttackAnimations = false;
@@ -58,6 +64,20 @@ public abstract class Enemy extends Living {
     private Animation<TextureRegion> attackLeft;
     private Animation<TextureRegion> attackRight;
 
+    /** Creates a patrolling enemy with combat settings.
+     * @param startX patrol start x
+     * @param startY patrol start y
+     * @param endX patrol end x
+     * @param endY patrol end y
+     * @param speed movement speed
+     * @param maxHealth maximum health
+     * @param attackDamage damage per attack
+     * @param target player to pursue
+     * @param width entity width
+     * @param height entity height
+     * @param collisionManager collision and reach checks
+     * @throws IllegalArgumentException if the collision manager is null
+     */
     public Enemy(
         float startX,
         float startY,
@@ -192,7 +212,9 @@ public abstract class Enemy extends Living {
         }
     }
 
-    /** Loads frame-by-frame walk, idle, hurt, and attack animations (for Ghost, Skeleton). */
+    /** Loads frame-by-frame walk, idle, hurt, and attack animations.
+     * @param folderName enemy asset folder name
+     */
     @SuppressWarnings("unchecked")
     protected void initFolderCombat(String folderName) {
         String basePath = "enemy_asset/" + folderName;
@@ -221,14 +243,23 @@ public abstract class Enemy extends Living {
         super.render(batch);
         drawStunStars(batch);
     }
+    /** Checks the stun timer.
+     * @return true while stunned
+     */
     public boolean isStunned() {
         return stunTimer > 0f;
     }
 
+    /** Checks the damage reaction.
+     * @return true while the hurt timer is active
+     */
     public boolean isReactingToDamage() {
         return hurtTimer > 0f;
     }
 
+    /** Returns the current AI state.
+     * @return current enemy state
+     */
     public EnemyState getCurrentState() {
         return currentState;
     }
@@ -457,6 +488,12 @@ public abstract class Enemy extends Living {
         }
     }
 
+    /** Sets enemy detection and attack distances and timing.
+     * @param detectionRadius detection distance
+     * @param loseSightRadius distance for losing sight
+     * @param attackRange attack distance
+     * @param attackCooldown seconds between attacks
+     */
     protected void initCombatSpecs(float detectionRadius, float loseSightRadius, float attackRange, float attackCooldown) {
         this.detectionRadius = detectionRadius;
         this.loseSightRadius = loseSightRadius;
@@ -464,6 +501,9 @@ public abstract class Enemy extends Living {
         this.attackCooldown = attackCooldown;
     }
 
+    /** Sets whether detecting the player requires a clear line of sight.
+     * @param required whether line of sight is required
+     */
     protected void setRequiresLineOfSight(boolean required) {
         this.requiresLineOfSight = required;
     }

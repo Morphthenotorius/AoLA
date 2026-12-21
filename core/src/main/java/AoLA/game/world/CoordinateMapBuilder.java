@@ -15,10 +15,20 @@ import com.badlogic.gdx.maps.tiled.objects.TiledMapTileMapObject;
 
 import java.util.Map;
 
+/** Builds a playable tiled map from coordinate-based cell types. */
 public final class CoordinateMapBuilder {
+    /** Creates a CoordinateMapBuilder instance. */
+    public CoordinateMapBuilder() { }
+
 
     private static final int TILE_SIZE = 32;
 
+    /** Validates cells and constructs a map with textures, layers, and gameplay objects.
+     * The returned map owns its textures and must be disposed by the caller.
+     * @param cells coordinate-keyed map cell types
+     * @return a playable tiled map
+     * @throws IllegalArgumentException if the map layout is invalid
+     */
     public TiledMap build(Map<String, Integer> cells) {
         new CoordinateMapValidator().validate(cells);
 

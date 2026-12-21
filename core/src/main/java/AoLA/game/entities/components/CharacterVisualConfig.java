@@ -2,15 +2,33 @@ package AoLA.game.entities.components;
 
 /** Sprite asset paths and rendering offsets for a playable character. */
 public class CharacterVisualConfig {
+    /** Walking sprite sheet asset path. */
     public final String walkSheetPath;
+    /** Idle sprite sheet asset path. */
     public final String idleSheetPath;
+    /** Hurt sprite sheet asset path. */
     public final String hurtSheetPath;
+    /** HUD portrait asset path. */
     public final String portraitPath;
+    /** Scale used while idle. */
     public final float idleScale;
+    /** Vertical drawing offset while idle. */
     public final float idleYOffset;
+    /** Scale used while attacking. */
     public final float attackScale;
+    /** Vertical drawing offset while attacking. */
     public final float attackYOffset;
 
+    /** Creates a visual configuration for one character.
+     * @param walkSheetPath walking sprite sheet
+     * @param idleSheetPath idle sprite sheet
+     * @param hurtSheetPath hurt sprite sheet
+     * @param portraitPath HUD portrait asset
+     * @param idleScale idle sprite scale
+     * @param idleYOffset idle vertical offset
+     * @param attackScale attack sprite scale
+     * @param attackYOffset attack vertical offset
+     */
     public CharacterVisualConfig(
         String walkSheetPath,
         String idleSheetPath,
@@ -31,6 +49,9 @@ public class CharacterVisualConfig {
         this.attackYOffset = attackYOffset;
     }
 
+    /** Returns the requested value.
+     * @return the default visual configuration for Akber
+     */
     public static CharacterVisualConfig akber() {
         return new CharacterVisualConfig(
             "Akber_V/Akber_V.png",
@@ -44,6 +65,10 @@ public class CharacterVisualConfig {
         );
     }
 
+    /** Builds an alien configuration from its walking sprite path.
+     * @param spritePath walking sprite sheet path with a file extension
+     * @return the corresponding alien visual configuration
+     */
     public static CharacterVisualConfig alien(String spritePath) {
         String base = spritePath.substring(0, spritePath.lastIndexOf('.'));
         String portraitPath = spritePath.replace("Akber_V/", "hud/portraits/");

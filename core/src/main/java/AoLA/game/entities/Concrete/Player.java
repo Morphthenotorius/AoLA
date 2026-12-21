@@ -56,10 +56,23 @@ public class Player extends Living implements Attacker {
     private float hurtAnimationTime;
     private int nextAttack;
 
+    /** Creates a player with the default input and visuals.
+     * @param x initial x position
+     * @param y initial y position
+     * @param collisionManager movement and attack collision manager
+     */
     public Player(float x, float y, CollisionManager collisionManager) {
         this(x, y, collisionManager, new LibGdxPlayerInput(), CharacterVisualConfig.akber(), true);
     }
 
+    /** Creates a player with configurable input and visuals.
+     * @param x initial x position
+     * @param y initial y position
+     * @param collisionManager movement and attack collision manager
+     * @param input player input source
+     * @param visualConfig character sprite settings
+     * @param loadDefaultAkberAttacks whether to load the default attack sheets
+     */
     protected Player(
         float x,
         float y,
@@ -103,6 +116,9 @@ public class Player extends Living implements Attacker {
         return animations;
     }
 
+    /** Loads idle animations if the sheet exists.
+     * @param path idle sprite sheet path
+     */
     protected void initIdleSheet(String path) {
         idleAnimations = null;
         if (!Gdx.files.internal(path).exists()) {
@@ -114,10 +130,17 @@ public class Player extends Living implements Attacker {
         }
     }
 
+    /** Initializes the hurt animations.
+     * @param path hurt sprite sheet path
+     */
     protected void initHurtSheet(String path) {
         hurtAnimations = loadHurtSheet(path);
     }
 
+    /** Loads hurt animations if the sheet exists.
+     * @param path hurt sprite sheet path
+     * @return directional animations, or null if the asset is absent
+     */
     protected Animation<TextureRegion>[] loadHurtSheet(String path) {
         if (!Gdx.files.internal(path).exists()) {
             return null;
@@ -130,6 +153,10 @@ public class Player extends Living implements Attacker {
         return animations;
     }
 
+    /** Loads directional attacks for an alien sprite.
+     * @param spritePath alien walking sheet path
+     * @return directional attack animations
+     */
     protected Animation<TextureRegion>[] loadAlienAttacks(String spritePath) {
         String attackPath = spritePath.replace(".png", "_attack.png");
         Animation<TextureRegion>[] animations = createSheetAnimations(loadPixelSheet(attackPath), false);
@@ -139,10 +166,17 @@ public class Player extends Living implements Attacker {
         return animations;
     }
 
+    /** Returns the player input source.
+     * @return configured input handler
+     */
     protected PlayerInput getInput() {
         return input;
     }
 
+    /** Selects the current hurt frame.
+     * @param animations directional hurt animations
+     * @return hurt frame, or null when unavailable
+     */
     protected TextureRegion hurtFrame(Animation<TextureRegion>[] animations) {
         if (hurtAnimationTime <= 0f || animations == null) {
             return null;
@@ -151,14 +185,24 @@ public class Player extends Living implements Attacker {
         return animations[currentDirection.rowIndex()].getKeyFrame(elapsed, false);
     }
 
+    /** Selects the current player hurt frame.
+     * @return hurt frame, or null when unavailable
+     */
     protected TextureRegion getHurtFrame() {
         return hurtFrame(hurtAnimations);
     }
 
+    /** Returns elapsed idle animation time.
+     * @return idle time in seconds
+     */
     protected float getIdleTime() {
         return idleTime;
     }
 
+    /** Selects the next attack animation.
+     * @param direction sprite direction index
+     * @return selected animation, or null if unavailable
+     */
     protected Animation<TextureRegion> selectAttack(int direction) {
         if (attackAnimations == null) {
             return null;
@@ -182,11 +226,16 @@ public class Player extends Living implements Attacker {
         return combat.isFinisherAttack();
     }
 
+    /** Cancels the current attack.
+     */
     protected void cancelAttack() {
         currentAttack = null;
         combat.cancel();
     }
 
+    /** Checks whether idle animation should advance.
+     * @return true while stationary and not attacking or hurt
+     */
     protected boolean shouldAnimateIdle() {
         return !isMoving && !isAttacking() && hurtTimer <= 0f;
     }
@@ -373,6 +422,9 @@ public class Player extends Living implements Attacker {
         }
     }
 
+    /** Sets the attack swing callback.
+     * @param onSwing callback, or null to clear it
+     */
     public void setOnSwing(Runnable onSwing) {
         combat.setOnSwing(onSwing);
     }
@@ -398,18 +450,30 @@ public class Player extends Living implements Attacker {
         return stamina.isSprinting();
     }
 
+    /** Returns the idle sprite scale.
+     * @return idle scale
+     */
     protected float getIdleScale() {
         return visualConfig.idleScale;
     }
 
+    /** Returns the idle sprite vertical offset.
+     * @return idle offset in world units
+     */
     protected float getIdleYOffset() {
         return visualConfig.idleYOffset;
     }
 
+    /** Returns the attack sprite scale.
+     * @return attack scale
+     */
     protected float getAttackScale() {
         return visualConfig.attackScale;
     }
 
+    /** Returns the attack sprite vertical offset.
+     * @return attack offset in world units
+     */
     protected float getAttackYOffset() {
         return visualConfig.attackYOffset;
     }

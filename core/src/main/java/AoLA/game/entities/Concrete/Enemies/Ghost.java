@@ -13,6 +13,14 @@ public class Ghost extends Enemy {
     private static final float VISUAL_HEIGHT = 47f;
     private static final float VISUAL_Y_OFFSET = 2f;
 
+    /** Creates a Ghost enemy with a patrol route.
+     * @param startX patrol start x
+     * @param startY patrol start y
+     * @param endX patrol end x
+     * @param endY patrol end y
+     * @param target player to pursue
+     * @param collisionManager collision manager
+     */
     public Ghost(
         float startX,
         float startY,

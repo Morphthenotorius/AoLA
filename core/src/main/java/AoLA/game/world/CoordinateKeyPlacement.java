@@ -5,8 +5,19 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
+/** Chooses a reachable location for the generated key in a coordinate map. */
 public final class CoordinateKeyPlacement {
+    /** Creates a CoordinateKeyPlacement instance. */
+    public CoordinateKeyPlacement() { }
 
+
+    /** Finds a reachable free cell, falling back to the entry when necessary.
+     * @param cells map cell types keyed by x,y coordinates
+     * @param width map width in cells
+     * @param height map height in cells
+     * @return the selected coordinate as x,y
+     * @throws IllegalArgumentException if no entry is present
+     */
     public String findPosition(
         Map<String, Integer> cells,
         int width,
