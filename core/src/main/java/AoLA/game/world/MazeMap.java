@@ -74,7 +74,7 @@ public class MazeMap implements Disposable {
      * @param path asset path
      */
     public MazeMap(Batch batch, String path) {
-        map = new PropertiesMapLoader().load(path);
+        map = new MapLoader().load(path);
         int defaultCoinCount = "maps/STATION.properties".equals(path) ? 12 : 0;
         randomCoinCount = map.getProperties().get("randomCoinCount", defaultCoinCount, Integer.class);
         if (!(map.getLayers().get(WALLS_LAYER) instanceof TiledMapTileLayer)) {

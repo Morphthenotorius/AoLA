@@ -2,6 +2,7 @@
 eclipse.project.name = appName + '-core'
 
 dependencies {
+  testImplementation 'junit:junit:4.13.2'
   api "com.badlogicgames.gdx:gdx:$gdxVersion"
   api "com.badlogicgames.gdx:gdx-freetype:$gdxVersion"
   runtimeOnly "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
@@ -14,4 +15,7 @@ dependencies {
 
 jar {
   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+test {
+  useJUnit()
 }
