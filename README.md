@@ -2,7 +2,7 @@
 
 A top-down desktop maze adventure built with Java and libGDX. Choose your character, explore dungeons and a space station, collect keys and coins, avoid traps and enemies, and find your way to the exit.
 
-**Official YouTube channel:** [Adventures of Lil Akber](https://www.youtube.com/channel/UClRvbVGIsHT_L30II9WBlLw)
+**Official YouTube channel:** [Adventures of Lil Akber](https://www.youtube.com/channel/UClRvbVGIsHT_L30II9WBlLw)  
 **Gameplay demo:** [Watch the video](https://youtu.be/8-G8sVo2WdE)
 
 ## Story
@@ -26,6 +26,13 @@ From the project directory on Linux or macOS:
 ```bash
 ./gradlew build
 ./gradlew lwjgl3:run
+```
+
+On Windows (PowerShell or Command Prompt):
+
+```bat
+.\gradlew.bat build
+.\gradlew.bat lwjgl3:run
 ```
 
 ## Controls
@@ -135,4 +142,3 @@ The core module uses libGDX and its FreeType extension. The desktop module uses 
 - The project uses additional assets sourced from [itch.io](https://itch.io/).
 - Art by N3XUS - n3xus.dev: [N3XUS Starter](https://samura133.itch.io/n3xus-starter-free).
 - The menu font is [Press Start 2P](https://github.com/google/fonts/tree/main/ofl/pressstart2p) by CodeMan38 (Cody Boisclair), licensed under the [SIL Open Font License 1.1](assets/fonts/PressStart2P-OFL.txt).
-- The individual creators and license terms for other itch.io assets and audio still need to be confirmed before distribution.
