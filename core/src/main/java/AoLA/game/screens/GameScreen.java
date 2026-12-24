@@ -394,9 +394,6 @@ public class GameScreen implements Screen {
 
                     game.soundManager.playOmnitrixReadySound();
                     omnitrixRechargePending = false;
-        hitstopTimer = 0f;
-        fadeInAlpha = 1f;
-        worldRenderer.clearDamagePopups();
                     timeoutSoundPlayed = false;
                 }
             } else {
